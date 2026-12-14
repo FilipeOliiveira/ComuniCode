@@ -9,9 +9,10 @@ const posts = [
   { id: 'p2', titulo: 'Meu resumo de cálculo', descricao: 'Derivadas', autorId: user.id, autorNome: user.nome, autorPerfil: 'ALUNO', disciplinaId: 'd2', disciplinaNome: 'Cálculo', conteudoTitulo: 'Derivadas', status: 'RASCUNHO', dataCriacao: '2026-10-29T11:00:00', verificada: false, tags: [], anexos: [] },
 ];
 
-async function mockApi(page, authenticated = false) {
+async function mockApi(page, authenticated = false, perfil = 'ALUNO') {
   const state = { authenticated, token: 'antes', posts, unavailable: false, catalogError: false, logoutError: false, registration: null,
-    tags: [{ id: 't1', nome: 'Java' }, { id: 't2', nome: 'Algoritmos' }], published: null, publishError: false };
+    tags: [{ id: 't1', nome: 'Java' }, { id: 't2', nome: 'Algoritmos' }], published: null, publishError: false,
+    me: { ...user, perfil }, created: {}, edited: null, deleted: null, deleteError: false };
   if (authenticated) await page.context().addCookies([{ name: 'JSESSIONID', value: 'logged', url: 'http://127.0.0.1:4173', httpOnly: true, sameSite: 'Lax' }]);
   await page.route(/https:\/\/fonts\.(googleapis|gstatic)\.com\//, route => route.abort());
   await page.route(url => url.pathname.startsWith('/api/'), async route => {
@@ -22,7 +23,7 @@ async function mockApi(page, authenticated = false) {
     const hasSession = state.authenticated && headers.cookie?.includes('JSESSIONID=logged');
     if (state.unavailable) return reply(503, {});
     if (path === '/api/auth/csrf') return reply(200, { headerName: 'X-CSRF-TOKEN', token: state.token });
-    if (request.method() === 'POST' && headers['x-csrf-token'] !== state.token) return reply(403, { mensagem: 'CSRF inválido' });
+    if (['POST', 'PATCH', 'DELETE'].includes(request.method()) && headers['x-csrf-token'] !== state.token) return reply(403, { mensagem: 'CSRF inválido' });
     if (path === '/api/auth/login') {
       const data = new URLSearchParams(request.postData());
       if (data.get('email') !== user.email || data.get('senha') !== 'senha-teste') return reply(401, { mensagem: 'Credenciais invalidas.' });
@@ -44,8 +45,16 @@ async function mockApi(page, authenticated = false) {
       return reply(204, null, { 'set-cookie': 'JSESSIONID=; Path=/; Max-Age=0' });
     }
     if (!hasSession) return reply(401, { mensagem: 'Autenticacao necessaria.' });
-    if (path === '/api/auth/me') return reply(200, user);
+    if (path === '/api/auth/me') return reply(200, state.me);
     if (state.catalogError) return reply(503, {});
+    const create = (key, data) => { state.created[key] = data; return reply(201, { id: `novo-${key}`, ...data }); };
+    if (request.method() === 'POST' && path === '/api/tags') return create('tag', request.postDataJSON());
+    if (request.method() === 'POST' && path === '/api/conteudos') return create('conteudo', request.postDataJSON());
+    if (request.method() === 'POST' && path === '/api/disciplinas') {
+      if (state.me.perfil !== 'ADMIN') return reply(403, { mensagem: 'Acesso negado ou token CSRF invalido.' });
+      return create('disciplina', request.postDataJSON());
+    }
+    if (request.method() === 'POST' && path === '/api/auth/cadastro/professor') return create('professor', request.postDataJSON());
     if (path === '/api/disciplinas') return reply(200, [{ id: 'd1', nome: 'Programação' }, { id: 'd2', nome: 'Cálculo' }]);
     if (path === '/api/tags') return reply(200, state.tags);
     if (path === '/api/conteudos') return reply(200, new URL(request.url()).searchParams.get('disciplinaId') === 'd1' ? [{ id: 'c2', titulo: 'Grafos', ordem: 2, disciplinaId: 'd1' }, { id: 'c1', titulo: 'Coleções', ordem: 1, disciplinaId: 'd1' }] : []);
@@ -58,7 +67,24 @@ async function mockApi(page, authenticated = false) {
       state.posts = [created, ...state.posts];
       return reply(201, created);
     }
-    if (path === '/api/postagens') return reply(200, state.posts);
+    const postId = path.match(/^\/api\/postagens\/([^/]+)$/)?.[1];
+    if (postId && request.method() === 'PATCH') {
+      state.edited = request.postDataJSON();
+      const updated = { ...state.posts.find(post => post.id === postId), ...state.edited };
+      state.posts = state.posts.map(post => post.id === postId ? updated : post);
+      return reply(200, updated);
+    }
+    if (postId && request.method() === 'DELETE') {
+      if (state.deleteError) return reply(403, { status: 403, mensagem: 'Acesso negado: Você não tem permissão para excluir esta postagem.' });
+      state.deleted = postId;
+      state.posts = state.posts.filter(post => post.id !== postId);
+      return reply(204, null);
+    }
+    if (path === '/api/postagens') {
+      const tagId = new URL(request.url()).searchParams.get('tagId');
+      const tagName = state.tags.find(tag => tag.id === tagId)?.nome;
+      return reply(200, tagId ? state.posts.filter(post => post.tags.some(tag => tag.nome === tagName)) : state.posts);
+    }
     return reply(404, {});
   });
   return state;
@@ -228,4 +254,95 @@ test('sem tags cadastradas o formulário explica e não deixa publicar', async (
   await expect(dialog.getByRole('button', { name: 'Publicar material' })).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
+});
+
+test('autor edita e exclui o próprio material; filtro por tag consulta o backend', async ({ page }) => {
+  const state = await mockApi(page, true);
+  await page.goto('/');
+  await expect(page.getByRole('article')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Editar Árvores em Java' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Cadastros' })).toHaveCount(0);
+
+  const tagRequest = page.waitForRequest(request => request.url().includes('/api/postagens?tagId=t1'));
+  await page.getByRole('combobox', { name: 'Tag', exact: true }).selectOption('t1');
+  await tagRequest;
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await expect(page.getByRole('article')).toContainText('Árvores em Java');
+  await page.getByRole('button', { name: 'Limpar filtros' }).first().click();
+  await expect(page.getByRole('article')).toHaveCount(2);
+
+  await page.getByRole('button', { name: 'Editar Meu resumo de cálculo' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Editar material' });
+  await dialog.getByLabel('Título do material').fill('  ');
+  await dialog.getByRole('button', { name: 'Salvar alterações' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Informe o título do material.');
+  await dialog.getByLabel('Título do material').fill('Resumo de derivadas');
+  await dialog.getByLabel('Descrição').fill('Regras da cadeia');
+  await dialog.getByRole('button', { name: 'Salvar alterações' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(state.edited).toEqual({ titulo: 'Resumo de derivadas', descricao: 'Regras da cadeia' });
+  await expect(page.getByRole('article').filter({ hasText: 'Resumo de derivadas' })).toContainText('Regras da cadeia');
+
+  state.deleteError = true;
+  await page.getByRole('button', { name: 'Excluir Resumo de derivadas' }).click();
+  await page.getByRole('button', { name: 'Confirmar exclusão' }).click();
+  await expect(page.getByRole('article').filter({ hasText: 'Resumo de derivadas' }).getByRole('alert')).toContainText('Acesso negado');
+  state.deleteError = false;
+  await page.getByRole('button', { name: 'Excluir Resumo de derivadas' }).click();
+  await page.getByRole('button', { name: 'Confirmar exclusão' }).click();
+  await expect(page.getByRole('article')).toHaveCount(1);
+  expect(state.deleted).toBe('p2');
+  await expect(page.getByRole('status').filter({ hasText: 'foi excluído' })).toContainText('Resumo de derivadas');
+});
+
+test('administrador cadastra tag, conteúdo, disciplina e professor', async ({ page }) => {
+  const state = await mockApi(page, true, 'ADMIN');
+  await page.goto('/');
+  await expect(page.getByRole('article')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Editar Árvores em Java' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cadastros' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cadastros' });
+
+  await dialog.getByLabel('Nome da tag').fill(' Prova ');
+  await dialog.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Tag “Prova” cadastrada');
+  expect(state.created.tag).toEqual({ nome: 'Prova' });
+
+  await dialog.getByRole('button', { name: 'Conteúdo', exact: true }).click();
+  await dialog.getByRole('combobox', { name: 'Disciplina' }).selectOption('d1');
+  await dialog.getByLabel('Título do conteúdo').fill('Grafos');
+  await dialog.getByLabel('Ordem na disciplina').fill('3');
+  await dialog.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Conteúdo “Grafos” cadastrado');
+  expect(state.created.conteudo).toEqual({ titulo: 'Grafos', descricao: null, ordem: 3, disciplinaId: 'd1' });
+
+  await dialog.getByRole('button', { name: 'Disciplina', exact: true }).click();
+  await dialog.getByLabel('Nome').fill('Compiladores');
+  await dialog.getByLabel('Código').fill('COMP1');
+  await dialog.getByLabel('Período').fill('6');
+  await dialog.getByLabel('Carga horária (h)').fill('60');
+  await dialog.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Disciplina “Compiladores” cadastrada');
+  expect(state.created.disciplina).toEqual({ nome: 'Compiladores', codigo: 'COMP1', descricao: null, cargaHoraria: 60, periodo: 6 });
+
+  await dialog.getByRole('button', { name: 'Professor', exact: true }).click();
+  await dialog.getByLabel('Nome completo').fill('Simara Rocha');
+  await dialog.getByLabel('E-mail').fill('simara@example.invalid');
+  await dialog.getByLabel('Registro').fill('P-77');
+  await dialog.getByLabel('Senha inicial').fill('senha-prof');
+  await dialog.getByLabel('Confirmar senha').fill('outra');
+  await dialog.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('As senhas não coincidem.');
+  await dialog.getByLabel('Confirmar senha').fill('senha-prof');
+  await dialog.getByRole('button', { name: 'Cadastrar' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Simara Rocha cadastrado');
+  expect(state.created.professor).toEqual({ nome: 'Simara Rocha', email: 'simara@example.invalid', senha: 'senha-prof', registro: 'P-77', titulacao: null });
+});
+
+test('professor vê apenas os cadastros de tag e conteúdo', async ({ page }) => {
+  await mockApi(page, true, 'PROFESSOR');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Cadastros' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cadastros' });
+  await expect(dialog.getByRole('group', { name: 'O que cadastrar' }).getByRole('button')).toHaveText(['Tag', 'Conteúdo']);
 });

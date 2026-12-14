@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
-import { filterCatalog, loadCatalog } from '../data/catalog.js';
+import { filterCatalog, loadCatalog, materialFromApi } from '../data/catalog.js';
 import MaterialSection from './MaterialSection.jsx';
 import PublishMaterialModal from './PublishMaterialModal.jsx';
+import EditMaterialModal from './EditMaterialModal.jsx';
+import ManageCatalogModal, { canManageCatalog } from './ManageCatalogModal.jsx';
 
 const formats = [{ id: 0, label: 'Todos' }, { id: 1, label: 'PDF' }, { id: 2, label: 'Word' }, { id: 3, label: 'Vídeos' }, { id: 4, label: 'Outros' }];
 const profiles = { ALUNO: 'Aluno', PROFESSOR: 'Professor', ADMIN: 'Administrador' };
@@ -21,6 +23,13 @@ export default function CatalogPage({ client, user, onSignedOut }) {
   const [search, setSearch] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [notice, setNotice] = useState('');
+  const [editing, setEditing] = useState(null);
+  const [managing, setManaging] = useState(false);
+  const [tags, setTags] = useState([]);
+  const [tagsVersion, setTagsVersion] = useState(0);
+  const [tag, setTag] = useState('todas');
+  // IDs devolvidos por GET /api/postagens?tagId=...; null = sem filtro de tag.
+  const [tagMatches, setTagMatches] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -35,6 +44,34 @@ export default function CatalogPage({ client, user, onSignedOut }) {
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [client, refresh, onSignedOut]);
+
+  // Tags para o filtro; uma falha aqui não bloqueia o acervo.
+  useEffect(() => {
+    const controller = new AbortController();
+    client.tags({ signal: controller.signal })
+      .then(items => setTags(items.map(item => ({ id: item.id, label: item.nome })).sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'))))
+      .catch(failure => {
+        if (controller.signal.aborted) return;
+        if (failure.status === 401) onSignedOut('Sua sessão expirou. Entre novamente.');
+        else setTags([]);
+      });
+    return () => controller.abort();
+  }, [client, tagsVersion, onSignedOut]);
+
+  // O filtro por tag é feito pelo backend.
+  useEffect(() => {
+    if (tag === 'todas') { setTagMatches(null); return undefined; }
+    const controller = new AbortController();
+    setTagMatches(undefined);
+    client.posts({ signal: controller.signal }, { tagId: tag }).then(posts => {
+      if (!controller.signal.aborted) setTagMatches(new Set(posts.map(post => post.id)));
+    }).catch(failure => {
+      if (controller.signal.aborted) return;
+      if (failure.status === 401) onSignedOut('Sua sessão expirou. Entre novamente.');
+      else { setActionError(failure.message); setTag('todas'); }
+    });
+    return () => controller.abort();
+  }, [client, tag, refresh, onSignedOut]);
 
   async function logout() {
     if (leaving) return;
@@ -55,9 +92,33 @@ export default function CatalogPage({ client, user, onSignedOut }) {
     setRefresh(value => value + 1);
   }
 
-  const clearFilters = () => { setFormat(0); setDiscipline('Todas'); setProfessor('todos'); setSearch(''); };
+  function saved(post) {
+    const updated = materialFromApi(post);
+    setEditing(null);
+    setCatalog(current => ({ ...current, materials: current.materials.map(item => item.id === updated.id ? updated : item) }));
+    setNotice(`“${updated.title}” foi atualizado.`);
+  }
+
+  // Chamado pelo MaterialCard; outros erros voltam para o card mostrar.
+  async function deleteMaterial(material) {
+    try { await client.deletePost(material.id); }
+    catch (failure) {
+      if (failure.status === 401) { onSignedOut('Sua sessão expirou. Entre novamente.'); return; }
+      throw failure;
+    }
+    setCatalog(current => ({ ...current, materials: current.materials.filter(item => item.id !== material.id) }));
+    setNotice(`“${material.title}” foi excluído do acervo.`);
+  }
+
+  function catalogChanged(kind) {
+    if (kind === 'tag') setTagsVersion(value => value + 1);
+    if (kind === 'discipline') setRefresh(value => value + 1);
+  }
+
+  const clearFilters = () => { setFormat(0); setDiscipline('Todas'); setProfessor('todos'); setSearch(''); setTag('todas'); };
   const changeView = next => { setView(next); clearFilters(); };
-  const visible = filterCatalog(catalog.materials, { format, discipline, professor, search, ownerId: view === 'mine' ? user.id : null });
+  const tagLoading = tagMatches === undefined;
+  const visible = filterCatalog(tagMatches ? catalog.materials.filter(item => tagMatches.has(item.id)) : tagLoading ? [] : catalog.materials, { format, discipline, professor, search, ownerId: view === 'mine' ? user.id : null });
   const disciplines = [{ id: 'Todas', label: 'Todas as disciplinas' }, ...catalog.disciplines];
   const initials = user.nome.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('');
 
@@ -94,6 +155,7 @@ export default function CatalogPage({ client, user, onSignedOut }) {
             <div className="flex flex-wrap gap-space-md mt-space-lg">
               <a href="#acervo" onClick={() => changeView('all')} className="card-action bg-primary-container text-on-primary-container px-space-lg">Explorar acervo</a>
               <button onClick={() => { setNotice(''); setPublishing(true); }} disabled={loading || Boolean(error)} className="card-action bg-surface-container-highest"><Icon name="upload_file" /><span>Enviar material</span></button>
+              {canManageCatalog(user) && <button onClick={() => { setNotice(''); setManaging(true); }} disabled={loading || Boolean(error)} className="card-action bg-surface-container-highest"><Icon name="library_add" /><span>Cadastros</span></button>}
             </div>
           </div>
         </section>
@@ -104,23 +166,25 @@ export default function CatalogPage({ client, user, onSignedOut }) {
             <div className="catalog-filters">
               <label className="upload-field">Professor<select value={professor} onChange={event => setProfessor(event.target.value)}><option value="todos">Todos os professores</option>{catalog.professors.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
               <label className="upload-field">Disciplina<select value={discipline} onChange={event => setDiscipline(event.target.value)}>{disciplines.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+              <label className="upload-field">Tag<select value={tag} onChange={event => setTag(event.target.value)}><option value="todas">Todas as tags</option>{tags.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
               <div className="flex flex-wrap items-end gap-space-xs" role="group" aria-label="Formato do arquivo">
                 {formats.map(item => <button key={item.id} onClick={() => setFormat(item.id)} aria-pressed={format === item.id} className={`format-toggle-btn card-action ${format === item.id ? 'bg-primary-container text-on-primary-container' : 'bg-surface-container-highest'}`}>{item.label}</button>)}
               </div>
             </div>
             <div className="flex items-center justify-between flex-wrap gap-space-md">
-              <span role="status" aria-live="polite" className="text-primary text-body-sm">{loading ? 'Carregando materiais…' : error ? 'Acervo indisponível' : `${visible.length} ${visible.length === 1 ? 'material encontrado' : 'materiais encontrados'}`}</span>
+              <span role="status" aria-live="polite" className="text-primary text-body-sm">{loading || tagLoading ? 'Carregando materiais…' : error ? 'Acervo indisponível' : `${visible.length} ${visible.length === 1 ? 'material encontrado' : 'materiais encontrados'}`}</span>
               <div className="flex gap-space-md"><button className="text-body-sm text-primary" onClick={clearFilters}>Limpar filtros</button><button className="text-body-sm text-primary" disabled={loading} onClick={() => setRefresh(value => value + 1)}>Atualizar acervo</button></div>
             </div>
           </div>
         </section>
         {error && <div className="upload-notice"><p role="alert">{error}</p><button className="card-action bg-primary-container text-on-primary-container mt-space-md" onClick={() => setRefresh(value => value + 1)}>Tentar novamente</button></div>}
-        {!loading && !error && <>
-          <MaterialSection id="materiais" title={view === 'mine' ? 'Meus materiais' : 'Acervo da comunidade'} description={view === 'mine' ? 'Materiais vinculados à sua conta' : 'Mais recentes primeiro'} icon="auto_stories" items={visible} />
+        {!loading && !tagLoading && !error && <>
+          <MaterialSection id="materiais" title={view === 'mine' ? 'Meus materiais' : 'Acervo da comunidade'} description={view === 'mine' ? 'Materiais vinculados à sua conta' : 'Mais recentes primeiro'} icon="auto_stories" items={visible}
+            user={user} onEdit={material => { setNotice(''); setEditing(material); }} onDelete={deleteMaterial} />
           {visible.length === 0 && <div className="empty-results rounded-xl bg-surface-container-low p-space-xl text-center">
             <Icon name="search_off" className="text-primary text-3xl" />
             <h2 className="font-headline-sm text-headline-sm mt-space-sm">{catalog.materials.length === 0 ? 'O acervo ainda está vazio' : 'Nenhum material encontrado'}</h2>
-            <p className="text-on-surface-variant text-body-sm mt-space-sm">{catalog.materials.length === 0 ? 'Os materiais cadastrados aparecerão aqui.' : 'Tente outra disciplina, professor ou termo de pesquisa.'}</p>
+            <p className="text-on-surface-variant text-body-sm mt-space-sm">{catalog.materials.length === 0 ? 'Os materiais cadastrados aparecerão aqui.' : 'Tente outra disciplina, professor, tag ou termo de pesquisa.'}</p>
             <button onClick={clearFilters} className="card-action bg-primary-container text-on-primary-container mt-space-md mx-auto">Limpar filtros</button>
           </div>}
         </>}
@@ -128,5 +192,9 @@ export default function CatalogPage({ client, user, onSignedOut }) {
     </div>
     {publishing && <PublishMaterialModal client={client} disciplines={catalog.disciplines} onSignedOut={onSignedOut}
       onClose={() => setPublishing(false)} onPublished={published} />}
+    {editing && <EditMaterialModal client={client} material={editing} onSignedOut={onSignedOut}
+      onClose={() => setEditing(null)} onSaved={saved} />}
+    {managing && <ManageCatalogModal client={client} user={user} disciplines={catalog.disciplines} onSignedOut={onSignedOut}
+      onClose={() => setManaging(false)} onChanged={catalogChanged} />}
   </div>;
 }

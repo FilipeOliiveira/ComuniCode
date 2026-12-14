@@ -71,3 +71,49 @@ test('publicação envia multipart com CSRF sem fixar Content-Type; conteúdos c
   await api.tags();
   assert.deepEqual(calls.slice(-2).map(call => call.url), ['/api/conteudos?disciplinaId=a%20b%26c', '/api/tags']);
 });
+
+test('editar e excluir postagem usam PATCH/DELETE com CSRF e ID codificado', async () => {
+  const calls = [];
+  const api = createApi(async (url, options) => {
+    calls.push({ url, ...options });
+    if (url.endsWith('/csrf')) return json({ headerName: 'X-CSRF-TOKEN', token: 'token' });
+    return options.method === 'DELETE' ? new Response(null, { status: 204 }) : json({ id: 'p 1', titulo: 'Novo' });
+  });
+  assert.equal((await api.updatePost('p 1', { titulo: ' Novo ', descricao: '  ' })).titulo, 'Novo');
+  assert.equal(await api.deletePost('p 1'), null);
+  const [patch, remove] = calls.filter(call => !call.url.endsWith('/csrf'));
+  assert.deepEqual([patch.method, patch.url, remove.method, remove.url], ['PATCH', '/api/postagens/p%201', 'DELETE', '/api/postagens/p%201']);
+  assert.deepEqual(JSON.parse(patch.body), { titulo: 'Novo', descricao: null });
+  assert.equal(patch.headers['Content-Type'], 'application/json');
+  assert.ok([patch, remove].every(call => call.headers['X-CSRF-TOKEN'] === 'token'));
+});
+
+test('filtros de postagens e buscas montam a query do backend', async () => {
+  const urls = [];
+  const api = createApi(async url => { urls.push(url); return json([]); });
+  await api.posts();
+  await api.posts({}, { tagId: 't&1' });
+  await api.disciplines({}, ' cálculo ');
+  await api.tagByName(' java ');
+  await api.post('x');
+  assert.deepEqual(urls, ['/api/postagens', '/api/postagens?tagId=t%261', '/api/disciplinas?nome=c%C3%A1lculo', '/api/tags/busca?nome=java', '/api/postagens/x']);
+});
+
+test('cadastros de tag, conteúdo, disciplina e professor enviam os DTOs do backend', async () => {
+  const sent = {};
+  const api = createApi(async (url, options) => {
+    if (url.endsWith('/csrf')) return json({ headerName: 'X-CSRF-TOKEN', token: 'token' });
+    sent[url] = JSON.parse(options.body);
+    return json({ id: 'novo' }, 201);
+  });
+  await api.createTag(' Prova ');
+  await api.createContent({ titulo: ' AVL ', descricao: '', ordem: '2', disciplinaId: 'd1' });
+  await api.createDiscipline({ nome: ' Cálculo ', codigo: ' MAT1 ', descricao: '', cargaHoraria: '60', periodo: '2' });
+  await api.registerProfessor({ nome: ' Ana ', email: ' ana@example.invalid ', senha: ' s ', registro: ' R1 ', titulacao: '', confirmacao: ' s ' });
+  assert.deepEqual(sent, {
+    '/api/tags': { nome: 'Prova' },
+    '/api/conteudos': { titulo: 'AVL', descricao: null, ordem: 2, disciplinaId: 'd1' },
+    '/api/disciplinas': { nome: 'Cálculo', codigo: 'MAT1', descricao: null, cargaHoraria: 60, periodo: 2 },
+    '/api/auth/cadastro/professor': { nome: 'Ana', email: 'ana@example.invalid', senha: ' s ', registro: 'R1', titulacao: null },
+  });
+});

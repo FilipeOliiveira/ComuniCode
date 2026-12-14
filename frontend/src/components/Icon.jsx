@@ -11,6 +11,9 @@ const paths = {
   open_in_new: 'M14 3h7v7 M21 3L10 14 M10 3H3v18h18v-7',
   arrow_forward: 'M4 12h16 M14 6l6 6-6 6',
   upload_file: 'M14 3H6v18h12V7z M14 3v4h4 M12 17v-6 M9 13l3-3 3 3',
+  edit: 'M4 20h4L19 9l-4-4L4 16z M13 7l4 4',
+  delete: 'M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14 M10 11v6 M14 11v6',
+  library_add: 'M4 6v14h14 M8 2h12v14H8z M14 6v6 M11 9h6',
   cloud_upload: 'M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8 M12 21v-8 M9 16l3-3 3 3',
 };
 

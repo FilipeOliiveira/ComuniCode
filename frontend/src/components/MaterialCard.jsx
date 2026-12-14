@@ -1,11 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Icon from './Icon.jsx';
 import { materialDateLabel } from '../data/catalog.js';
 
 const statuses = { RASCUNHO: 'Rascunho', PUBLICADA: 'Publicada', ARQUIVADA: 'Arquivada' };
 const roles = { professor: 'Professor', student: 'Aluno', admin: 'Administrador', unknown: 'Autor' };
 
-export default function MaterialCard({ material }) {
+export default function MaterialCard({ material, user, onEdit, onDelete }) {
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState('');
+  // Mesma regra do backend: autor ou administrador.
+  const canManage = Boolean(user) && (user.id === material.authorId || user.perfil === 'ADMIN');
+
+  async function remove() {
+    if (deleting) return;
+    setDeleting(true);
+    setError('');
+    try { await onDelete(material); }
+    catch (failure) { setError(failure.message); setDeleting(false); setConfirming(false); }
+  }
+
   const author = material.author || 'Autor não informado';
   const initials = author.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('');
   const dateLabel = materialDateLabel(material.uploadedAt);
@@ -36,5 +50,16 @@ export default function MaterialCard({ material }) {
       </div>)}
       {attachments.length === 0 && <p className="text-body-sm text-outline">Esta postagem não possui arquivos anexados.</p>}
     </div>
+    {canManage && <div className="flex flex-wrap gap-space-xs mt-space-md" aria-busy={deleting}>
+      {confirming ? <>
+        <span className="text-body-sm text-on-surface-variant w-full">Excluir este material e seus arquivos?</span>
+        <button type="button" disabled={deleting} onClick={() => setConfirming(false)} className="card-action bg-surface-container-highest">Cancelar</button>
+        <button type="button" disabled={deleting} onClick={remove} className="card-action bg-error-container text-on-error-container">{deleting ? 'Excluindo…' : 'Confirmar exclusão'}</button>
+      </> : <>
+        <button type="button" onClick={() => onEdit(material)} aria-label={`Editar ${material.title}`} className="card-action bg-surface-container-highest"><Icon name="edit" className="text-base" />Editar</button>
+        <button type="button" onClick={() => { setError(''); setConfirming(true); }} aria-label={`Excluir ${material.title}`} className="card-action bg-surface-container-highest"><Icon name="delete" className="text-base" />Excluir</button>
+      </>}
+      {error && <p role="alert" className="upload-error w-full">{error}</p>}
+    </div>}
   </article>;
 }
