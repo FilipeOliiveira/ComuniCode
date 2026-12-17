@@ -10,7 +10,8 @@
 |------|-----------------|-------------|
 | Comentários | Tabela `comentario` e enum `StatusComentario` (ATIVO, OCULTO, DELETADO) | Entidade, repositório, service, controller, DTOs, tela e o status ARQUIVADO |
 | Avaliações | Tabela `avaliacao` (`nota`, `peso`) e `professor.peso_avaliacao` | Tudo acima, além das regras de nota e voto |
-| Denúncias | Tabela `denuncia` (só de postagem) e enums `MotivoDenuncia` / `StatusDenuncia` | Tudo acima, a denúncia de comentário (migração) e a fila de moderação |
+| Denúncias | Tabela `denuncia` (só de postagem) e enums `MotivoDenuncia` / `StatusDenuncia` | Tudo acima, a denúncia de comentário (migração), a fila de moderação e a suspensão automática |
+| Visualizações | Nada | Tabela `visualizacao` (migração), base da suspensão automática (D9) |
 | Ranking | Colunas `postagem.pontuacao`, `score_relevancia` e `verificada`, mais o índice `idx_postagem_ranking` | Cálculo, ordenação na API e na tela |
 | Notificações | Nada | Tabela `notificacao` (migração), API e tela |
 
@@ -26,10 +27,28 @@ Observação: `denuncia.postagem_id` é `ON DELETE RESTRICT`. Hoje, o `DELETE /a
 | D4 | Notificações | **Tabela `notificacao` no banco** (migração), com o estado de "lida" salvo no servidor |
 | D5 | Fórmula do ranking | `pontuacao` = média ponderada das notas. `score_relevancia` = média bayesiana mais um bônus se `verificada` (ver §3, Fase 2) |
 | D6 | Quem marca `verificada` | Professor ou admin |
-| D7 | Item com denúncia | Uma postagem **ou comentário** com denúncia não pode ser excluído nem editado pelo autor. O autor pode **arquivá-lo**: o item sai do ar, a denúncia é preservada e ele pode publicar uma nova postagem ou um novo comentário corrigido. Excluir retorna **409** com a mensagem "item possui denúncia; arquive-o" |
+| D7 | Item com denúncia | **Excluir:** uma postagem ou comentário com qualquer denúncia não é apagado. A API responde **409** com a mensagem "item possui denúncia; arquive-o" (o banco já impede, com `ON DELETE RESTRICT`, e o histórico é preservado). **Editar:** fica bloqueado só enquanto houver denúncia **PENDENTE**. **Arquivar** é sempre permitido ao autor |
 | D8 | Autoavaliação / autodenúncia | Proibidas (400) |
+| D9 | Suspensão automática | Quando **mais de 70%** de quem visualizou um item o denunciou, o item é **suspenso** automaticamente: sai do acervo, o autor é notificado e fica **impedido de publicar novas postagens** (ou novos comentários, se o item suspenso for um comentário) até **arquivar** o item suspenso. Detalhes da regra abaixo |
 
-> **Interpretação da D7 a confirmar com o grupo:** entendi que o bloqueio vale para denúncias em qualquer status (PENDENTE, ANALISADA ou REJEITADA), já que o banco impede apagar uma postagem que tenha qualquer denúncia. Se a ideia for bloquear só enquanto estiver PENDENTE, uma denúncia REJEITADA ainda impediria a exclusão no banco, e seria preciso mudar o `ON DELETE` por migração.
+### Regra de suspensão (D9)
+
+- **Quem viu uma postagem:** usuários distintos com registro na tabela `visualizacao` da postagem. O registro é criado na primeira vez que o usuário abre o detalhe (`GET /api/postagens/{id}`) ou baixa um anexo, e a `ultima_visualizacao` é atualizada a cada nova abertura.
+- **Quem viu um comentário:** usuários que abriram a postagem onde ele está **depois** que o comentário foi publicado (`ultima_visualizacao >= comentario.data_criacao`). Quem só viu a postagem antes de o comentário existir não entra na conta.
+- **Quem denunciou:** usuários distintos com denúncia **PENDENTE ou ANALISADA** contra o item. Denúncias REJEITADAS pelo admin não contam. Denunciar registra a visualização, se ainda não existir, então quem denunciou sempre está entre quem viu.
+- **Ficam fora das duas contas:** o autor do item e os admins (o admin modera direto, sem "votar").
+- **Fórmula:** suspende se `denunciantes / visualizadores > 0,70` **e** `visualizadores ≥ 10` (mínimo proposto, para que 1 visualização com 1 denúncia não dê 100%).
+- **Parâmetros:** os dois valores ficam em `application.properties` (`portal.moderacao.percentual-suspensao=0.70` e `portal.moderacao.minimo-visualizacoes=10`), para o grupo ajustar sem mexer no código.
+- **Quando recalcula:** a cada denúncia nova e a cada denúncia resolvida pelo admin.
+- **Status:** postagem → `SUSPENSA` e comentário → `SUSPENSO`. São valores novos dos enums Java; as colunas são VARCHAR sem CHECK, então não muda o banco.
+- **Saída da suspensão:**
+  - o **autor arquiva** (SUSPENSA → ARQUIVADA), o que libera novas publicações; ou
+  - o **admin rejeita** denúncias até a proporção cair abaixo de 70%, e o item volta a PUBLICADA/ATIVO, com notificação ao autor.
+- **Enquanto suspenso:** o autor não edita o item, só o arquiva. `POST /api/postagens` (ou `POST .../comentarios`) responde **403** com a mensagem "você tem um item suspenso; arquive-o para publicar de novo".
+
+> **Confirmado em 2026-12-17:** mínimo de 10 visualizações, e o bloqueio vale só para o mesmo tipo (postagem suspensa bloqueia novas postagens; comentário suspenso bloqueia novos comentários).
+>
+> **Também confirmado:** para um comentário, "quem viu" é quem abriu a postagem depois que ele foi publicado.
 
 ## 3. Plano de ação por fase
 
@@ -41,6 +60,7 @@ Cada fase é um PR separado para a `main`, com o `PROJETO.md` e o `demo/README_A
   - cria o índice único de voto;
   - atualiza o peso dos professores para 3;
   - adiciona `denuncia.comentario_id` e os índices de denúncia PENDENTE única;
+  - cria a tabela `visualizacao` (D9);
   - cria a tabela `notificacao` com RLS.
 - Depois da aprovação, alguém aplica a migração no Supabase **antes** de qualquer PR que mapeie as colunas novas, porque o `ddl-auto=validate` derruba o backend se a entidade não bater com o banco.
 - No mesmo PR, o backend passa a cadastrar professores com `peso_avaliacao = 3` (`CadastroProfessorRequest`).
@@ -50,7 +70,7 @@ Cada fase é um PR separado para a `main`, com o `PROJETO.md` e o `demo/README_A
 - **Rotas:**
   - `GET /api/postagens/{id}/comentarios`: lista os comentários ATIVO em ordem cronológica. Admin também vê os OCULTO e os ARQUIVADO.
   - `POST /api/postagens/{id}/comentarios`: qualquer autenticado, só em postagem PUBLICADA.
-  - `PATCH /api/comentarios/{id}`: só o autor, e só se o comentário não tiver denúncia (D7; senão 409).
+  - `PATCH /api/comentarios/{id}`: só o autor, e só se o comentário não tiver denúncia PENDENTE nem estiver SUSPENSO (D7/D9; senão 409).
   - `DELETE /api/comentarios/{id}`: autor ou admin, exclusão lógica (DELETADO). Comentário com denúncia retorna 409 (D7).
   - `PATCH /api/comentarios/{id}/arquivar`: autor ou admin; o status passa a ARQUIVADO.
   - `PATCH /api/comentarios/{id}/status`: admin; alterna entre ATIVO e OCULTO.
@@ -69,18 +89,22 @@ Cada fase é um PR separado para a `main`, com o `PROJETO.md` e o `demo/README_A
 - **Fórmula (D5):** `score = (C·m + Σ peso·nota) / (C + Σ peso) + (verificada ? 0,5 : 0)`, com `C = 3` e `m` = média global das notas. Assim, um único voto 5 não passa à frente de vinte votos 4,5.
 - **Frontend:** estrelas no detalhe, média e número de votos no card, seletor "Ordenar por relevância" e selo "Verificado".
 
-### Fase 3: Denúncias, arquivamento e moderação
-- **Backend:** `Denuncia` (com `comentario` opcional), `DenunciaRepository` e `DenunciaService`.
+### Fase 3: Denúncias, suspensão, arquivamento e moderação
+- **Backend:** `Denuncia` (com `comentario` opcional), `DenunciaRepository`, `DenunciaService`, `Visualizacao`, `VisualizacaoRepository` e `ModeracaoService` (cálculo da D9).
+  - O `GET /api/postagens/{id}` e o download de anexo registram a visualização: criam a linha na primeira vez e depois só atualizam a `ultima_visualizacao`. O frontend chama o `GET` ao abrir o detalhe.
+  - Depois de cada denúncia criada ou resolvida, o `ModeracaoService` recalcula a proporção e suspende ou reativa o item (D9), na mesma transação.
+  - `POST /api/postagens` e `POST /api/postagens/{id}/comentarios` retornam 403 se o autor tiver um item SUSPENSA/SUSPENSO do mesmo tipo.
   - `POST /api/postagens/{id}/denuncias` e `POST /api/comentarios/{id}/denuncias` com `{ motivo, descricao }`: qualquer autenticado, exceto o autor (D8). Motivo OUTRO exige descrição. Repetir uma denúncia PENDENTE do mesmo usuário para o mesmo alvo retorna 409.
   - `GET /api/denuncias?status=PENDENTE`: admin.
   - `PATCH /api/denuncias/{id}` com `{ status: ANALISADA|REJEITADA, arquivarItem: bool }`: admin. Com `arquivarItem=true`, a postagem passa a ARQUIVADA (ou o comentário a ARQUIVADO) e sai do acervo.
-  - `PATCH /api/postagens/{id}/arquivar`: autor ou admin; a postagem passa a ARQUIVADA (D7).
-  - D7 aplicado: `PostagemService` bloqueia excluir ou editar postagem com denúncia (409 com orientação para arquivar).
-  - O acervo (`GET /api/postagens`) não lista postagens ARQUIVADA. "Meus materiais" mostra as do autor com o selo "Arquivada".
-- **Frontend:** botão "Denunciar" na postagem e em cada comentário (modal de motivo), aba **Moderação** no `ManageCatalogModal` (só admin) e, para o autor de um item denunciado, a ação **"Arquivar e publicar nova versão"**. Ela arquiva o item e abre o `PublishMaterialModal` (ou o campo de comentário) já preenchido com o conteúdo antigo para correção.
+  - `PATCH /api/postagens/{id}/arquivar`: autor ou admin; a postagem (PUBLICADA ou SUSPENSA) passa a ARQUIVADA (D7/D9).
+  - D7 aplicado: `PostagemService` bloqueia excluir postagem com qualquer denúncia e editar postagem com denúncia PENDENTE (409, com orientação para arquivar).
+  - O acervo (`GET /api/postagens`) não lista postagens ARQUIVADA nem SUSPENSA. "Meus materiais" mostra as do autor com o selo "Arquivada" ou "Suspensa".
+  - A fila de moderação mostra, para cada item, visualizadores, denunciantes e a porcentagem atual.
+- **Frontend:** botão "Denunciar" na postagem e em cada comentário (modal de motivo), aba **Moderação** no `ManageCatalogModal` (só admin) e um aviso no topo do acervo quando o usuário tem um item suspenso. Para o autor de um item denunciado ou suspenso, aparece a ação **"Arquivar e publicar nova versão"**: ela arquiva o item e abre o `PublishMaterialModal` (ou o campo de comentário) já preenchido com o conteúdo antigo para correção.
 
 ### Fase 4: Notificações (tabela `notificacao`, D4)
-- **Backend:** entidade `Notificacao`, enum `TipoNotificacao` (NOVO_COMENTARIO, NOVA_AVALIACAO, DENUNCIA_RECEBIDA, DENUNCIA_RESOLVIDA, ITEM_ARQUIVADO), `NotificacaoRepository` e `NotificacaoService`. Os services das fases 1 a 3 criam as notificações **na mesma transação** do evento:
+- **Backend:** entidade `Notificacao`, enum `TipoNotificacao` (NOVO_COMENTARIO, NOVA_AVALIACAO, DENUNCIA_RECEBIDA, DENUNCIA_RESOLVIDA, ITEM_SUSPENSO, ITEM_REATIVADO, ITEM_ARQUIVADO), `NotificacaoRepository` e `NotificacaoService`. Os services das fases 1 a 3 criam as notificações **na mesma transação** do evento:
 
   | Evento | Quem recebe |
   |--------|-------------|
@@ -88,6 +112,8 @@ Cada fase é um PR separado para a `main`, com o `PROJETO.md` e o `demo/README_A
   | Nova avaliação | Autor da postagem |
   | Nova denúncia | Todos os admins (sem identificar o denunciante para o autor) |
   | Denúncia resolvida | Quem denunciou |
+  | Item suspenso automaticamente (D9) | Autor do item e admins |
+  | Item reativado (proporção caiu abaixo de 70%) | Autor do item |
   | Item arquivado pela moderação | Autor do item |
 
   Ninguém recebe notificação de ação própria.
@@ -103,7 +129,8 @@ Cada fase é um PR separado para a `main`, com o `PROJETO.md` e o `demo/README_A
 - Alunos e professores **comentam** materiais, editam e apagam os próprios comentários, e o admin oculta os abusivos.
 - Cada usuário dá **uma nota de 1 a 5** por material. O voto pesa 1 (aluno), 3 (professor) ou 5 (admin), e o card mostra a média e o número de votos.
 - O acervo pode ser ordenado por **relevância** (média bayesiana mais o selo de verificado). Professores e admin marcam materiais como **verificados**.
-- Postagens e comentários podem ser **denunciados**. O admin tem uma **fila de moderação**. Um item denunciado não pode ser apagado nem editado, mas o autor pode **arquivá-lo e publicar uma versão nova**, e o histórico da denúncia é preservado.
+- Postagens e comentários podem ser **denunciados**. O admin tem uma **fila de moderação**. Um item denunciado não pode ser apagado (e não pode ser editado enquanto a denúncia estiver pendente), mas o autor pode **arquivá-lo e publicar uma versão nova**, e o histórico da denúncia é preservado.
+- **Suspensão automática:** quando mais de 70% de quem viu um item o denuncia (com pelo menos 10 visualizações), o item sai do ar e o autor só volta a publicar depois de arquivá-lo. O admin pode reverter rejeitando as denúncias.
 - Cada usuário recebe **notificações** persistentes (comentários e avaliações nos seus materiais, desfecho das suas denúncias, arquivamentos), com o estado de "lida" salvo no servidor.
 - Tudo segue as convenções: regras nos services, erros `{status, mensagem}`, DTOs que rejeitam campos desconhecidos, respostas sem e-mail, e banco alterado só por SQL revisado.
 
@@ -123,8 +150,18 @@ Cada fase é um PR separado para a `main`, com o `PROJETO.md` e o `demo/README_A
   - denunciar o próprio item dá 400;
   - denúncia PENDENTE duplicada dá 409;
   - aluno resolvendo denúncia dá 403;
-  - excluir ou editar postagem/comentário denunciado dá 409;
+  - excluir postagem/comentário com qualquer denúncia dá 409;
+  - editar com denúncia PENDENTE dá 409, e com denúncia só REJEITADA é permitido;
   - arquivar postagem denunciada funciona e a tira do acervo;
+  - suspensão (D9), com o mínimo de 10 visualizações:
+    - 10 visualizadores e 7 denunciantes (70%) **não** suspende; 8 (80%) suspende;
+    - 9 visualizadores e 9 denunciantes **não** suspende (abaixo do mínimo);
+    - autor e admins não entram na conta;
+    - denúncia REJEITADA sai da conta e pode reativar o item;
+    - denunciar registra a visualização (ou atualiza a `ultima_visualizacao`);
+    - comentário: quem só abriu a postagem antes do comentário não conta, e quem voltou depois conta;
+  - autor com postagem SUSPENSA recebe 403 ao publicar e volta a publicar depois de arquivar;
+  - o mesmo vale para comentário SUSPENSO e novos comentários;
   - cada evento gera a notificação certa para o destinatário certo;
   - não há notificação de ação própria;
   - marcar como lida uma notificação de outro usuário dá 404.
@@ -157,6 +194,9 @@ Cada fase é um PR separado para a `main`, com o `PROJETO.md` e o `demo/README_A
 7. Como admin, ver a notificação da denúncia e resolvê-la na Moderação.
 8. Como B, conferir a notificação do resultado.
 9. Repetir os passos 5 e 6 com um comentário.
+10. **Suspensão:** com os parâmetros reduzidos para o teste (`minimo-visualizacoes=3`), publicar como A. Abrir o detalhe com B, C e D e denunciar com os três: a postagem deve sumir do acervo e A deve receber a notificação.
+11. Como A, tentar publicar outro material: deve dar o aviso de item suspenso. Arquivar o item suspenso e publicar de novo com sucesso.
+12. Repetir o passo 10, mas como admin rejeitar duas denúncias: a postagem deve voltar ao acervo.
 
 ## 6. Critérios de aceite
 
@@ -175,7 +215,8 @@ Critérios específicos:
 - **Fase 0:** a migração aplica sem erro num banco com o schema atual, e o backend atual (sem as entidades novas) continua subindo.
 - **Comentários:** comentário DELETADO, OCULTO ou ARQUIVADO não aparece para não-admin, e o contador do card bate com a lista.
 - **Avaliações e ranking:** no máximo um voto por usuário e postagem (garantido também pelo banco). O peso gravado corresponde ao perfil, e a ordenação bate com a fórmula da D5 em um caso de teste com valores conhecidos.
-- **Denúncias:** item denunciado não pode ser excluído nem editado (409). Arquivar o tira do ar sem apagar a denúncia, e o autor consegue publicar a nova versão em seguida.
+- **Denúncias:** item com denúncia não pode ser excluído (409), nem editado enquanto houver denúncia PENDENTE. Arquivar o tira do ar sem apagar a denúncia, e o autor consegue publicar a nova versão em seguida.
+- **Suspensão:** o item é suspenso **se e somente se** denunciantes válidos / visualizadores > 70% e visualizadores ≥ mínimo, excluídos o autor e os admins. Os casos-limite do §5 passam. O autor com item suspenso não publica (403) até arquivá-lo, e o item volta ao ar quando o admin rejeita denúncias suficientes. Os parâmetros são lidos do `application.properties`.
 - **Notificações:** cada evento da tabela da Fase 4 gera exatamente uma notificação para o destinatário certo. O usuário só vê e só altera as próprias notificações, e o estado de "lida" persiste entre navegadores.
 
 ## 7. Ordem e tamanho
@@ -185,7 +226,7 @@ Critérios específicos:
 | 0. Migração | Revisão do grupo | P |
 | 1. Comentários | 0 (só para o status ARQUIVADO e a denúncia de comentário, que entram na Fase 3) | P |
 | 2. Avaliações + ranking | 0 | M |
-| 3. Denúncias + arquivamento + moderação | 0 e 1 | M |
+| 3. Denúncias + suspensão + arquivamento + moderação | 0 e 1 | G |
 | 4. Notificações | 0, 1, 2 e 3 | M |
 
 A Fase 1 cria o modal de detalhe que as fases 2 e 3 reaproveitam, então deve entrar primeiro. A Fase 2 pode correr em paralelo com a 1, se o grupo combinar quem mexe em `client.js` e `MaterialCard`.

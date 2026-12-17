@@ -20,6 +20,10 @@ O QUE MUDA
 - D7: denuncia pode apontar para um comentario; uma denuncia PENDENTE por
       usuario e alvo.
 - D4: nova tabela notificacao, com RLS e sem acesso de anon/authenticated.
+- D9: nova tabela visualizacao (quem ja abriu cada postagem), base do
+      calculo de suspensao por denuncias (> 70% de quem viu).
+      Os status SUSPENSA (postagem) e SUSPENSO (comentario) sao so valores
+      novos dos enums Java: as colunas status sao VARCHAR sem CHECK.
 */
 
 BEGIN;
@@ -52,10 +56,29 @@ CREATE UNIQUE INDEX uq_denuncia_pendente_comentario
     ON public.denuncia (usuario_id, comentario_id)
     WHERE status = 'PENDENTE' AND comentario_id IS NOT NULL;
 
+-- D9: visualizacoes -----------------------------------------------------
+-- Uma linha por usuario e postagem (abriu o detalhe ou baixou um anexo).
+-- Denominador da regra de suspensao.
+-- ultima_visualizacao e atualizada a cada nova abertura: para um comentario,
+-- conta quem abriu a postagem DEPOIS que o comentario foi publicado
+-- (ultima_visualizacao >= comentario.data_criacao).
+CREATE TABLE public.visualizacao (
+    postagem_id UUID NOT NULL REFERENCES public.postagem(id) ON DELETE CASCADE,
+    usuario_id UUID NOT NULL REFERENCES public.usuario(id) ON DELETE CASCADE,
+    primeira_visualizacao TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ultima_visualizacao TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (postagem_id, usuario_id),
+    CHECK (ultima_visualizacao >= primeira_visualizacao)
+);
+CREATE INDEX idx_visualizacao_usuario ON public.visualizacao (usuario_id);
+CREATE INDEX idx_visualizacao_postagem_ultima
+    ON public.visualizacao (postagem_id, ultima_visualizacao);
+
 -- D4: notificacoes ------------------------------------------------------
 -- tipo recebe o nome do enum TipoNotificacao do backend:
 -- NOVO_COMENTARIO, NOVA_AVALIACAO, DENUNCIA_RECEBIDA (para admins),
--- DENUNCIA_RESOLVIDA (para quem denunciou), ITEM_ARQUIVADO (para o autor).
+-- DENUNCIA_RESOLVIDA (para quem denunciou), ITEM_SUSPENSO e
+-- ITEM_REATIVADO (para o autor), ITEM_ARQUIVADO (para o autor).
 CREATE TABLE public.notificacao (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     usuario_id UUID NOT NULL REFERENCES public.usuario(id) ON DELETE CASCADE,
@@ -73,16 +96,19 @@ CREATE INDEX idx_notificacao_usuario_nao_lida
     ON public.notificacao (usuario_id) WHERE NOT lida;
 
 -- Mesma protecao das demais tabelas (ver criar_banco_portal.sql).
-ALTER TABLE public.notificacao ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.notificacao FROM PUBLIC;
 DO $$
 DECLARE
+    tabela TEXT;
     papel TEXT;
 BEGIN
-    FOREACH papel IN ARRAY ARRAY['anon', 'authenticated'] LOOP
-        IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = papel) THEN
-            EXECUTE format('REVOKE ALL ON TABLE public.notificacao FROM %I', papel);
-        END IF;
+    FOREACH tabela IN ARRAY ARRAY['notificacao', 'visualizacao'] LOOP
+        EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', tabela);
+        EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC', tabela);
+        FOREACH papel IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+            IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = papel) THEN
+                EXECUTE format('REVOKE ALL ON TABLE public.%I FROM %I', tabela, papel);
+            END IF;
+        END LOOP;
     END LOOP;
 END;
 $$;
