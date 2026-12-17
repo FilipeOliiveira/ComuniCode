@@ -13,12 +13,12 @@ O **ComuniCode** é um repositório de materiais acadêmicos. Alunos e professor
 | Funcionalidade | Situação |
 |----------------|----------|
 | Cadastro de aluno, login, logout e sessão | ✅ Implementado (backend + frontend) |
-| Cadastro de professor (feito por admin) | ✅ Backend |
-| Disciplinas, conteúdos e tags | ✅ Backend (listagem consumida pelo frontend) |
-| Postagens com anexos e tags (criar, editar, excluir) | ✅ Backend |
-| Acervo com busca e filtros combinados | ✅ Frontend integrado à API |
+| Cadastro de professor (feito por admin) | ✅ Backend + frontend (tela **Cadastros**) |
+| Disciplinas, conteúdos e tags | ✅ Backend + frontend (listagem e cadastro pela tela **Cadastros**) |
+| Postagens com anexos e tags (criar, editar, excluir) | ✅ Backend + frontend (editar e excluir pelo card) |
+| Acervo com busca e filtros combinados (inclusive por tag) | ✅ Frontend integrado à API |
 | Upload real de arquivos / publicação pela interface | ✅ Backend + frontend (Supabase Storage). Veja [UPLOAD_ARQUIVOS.md](UPLOAD_ARQUIVOS.md) |
-| Comentários, avaliações, denúncias, ranking, notificações | ⏳ Modelados no banco, ainda sem API |
+| Comentários, avaliações, denúncias, ranking, notificações | 📋 Planejado em [PLANO_INTERACAO.md](PLANO_INTERACAO.md). Comentário, avaliação e denúncia já têm tabela; notificação não tem |
 
 ## 2. Arquitetura
 
@@ -41,11 +41,11 @@ ComuniCode/
 │   └── TESTES_INTEGRACAO.md      # Testes contra o Supabase
 ├── frontend/                     # Interface: React + Vite + Tailwind CSS
 │   ├── src/api/client.js         # Cliente HTTP (sessão + CSRF)
-│   ├── src/components/           # AuthPage, CatalogPage, MaterialCard...
+│   ├── src/components/           # AuthPage, CatalogPage, MaterialCard, EditMaterialModal, ManageCatalogModal...
 │   ├── tests/                    # node:test e Playwright (tests/browser)
 │   └── vite.config.js            # Proxy /api → backend
 ├── .vscode/launch.json           # Configurações de execução do backend
-└── docs/                         # Esta documentação
+└── docs/                         # Esta documentação, UPLOAD_ARQUIVOS, INTEGRACAO_FRONTEND e PLANO_INTERACAO
 ```
 
 ```
@@ -123,10 +123,11 @@ Fluxo da interface:
 
 1. **`App.jsx`** consulta `/api/auth/me` para restaurar a sessão. Se a resposta for 401, mostra a tela de login. A sessão é verificada de novo sempre que a aba volta ao foco.
 2. **`AuthPage`** cuida do login e do cadastro de aluno, buscando um token CSRF antes de cada envio.
-3. **`CatalogPage`** carrega disciplinas e postagens da API e oferece busca e filtros por professor, disciplina e formato, além de "Meus materiais", logout e "Atualizar acervo". Também tem estados próprios para carregamento, erro e lista vazia.
-4. **`api/client.js`** centraliza as chamadas com `credentials: 'include'` e o cabeçalho CSRF.
+3. **`CatalogPage`** carrega disciplinas e postagens da API e oferece busca e filtros por professor, disciplina, formato e tag, além de "Meus materiais", logout e "Atualizar acervo". Também tem estados próprios para carregamento, erro e lista vazia. O autor (ou um admin) edita o material pelo `EditMaterialModal` e o exclui pelo próprio card, com confirmação.
+4. **`ManageCatalogModal`** (botão **Cadastros**) cadastra tags e conteúdos (professor/admin) e disciplinas e professores (admin).
+5. **`api/client.js`** centraliza as chamadas com `credentials: 'include'` e o cabeçalho CSRF.
 
-Senhas e tokens não são gravados no `localStorage`; a sessão depende apenas do cookie emitido pelo backend. O botão "Enviar material" abre o `PublishMaterialModal`, que envia os arquivos ao backend e publica o material (detalhes em [UPLOAD_ARQUIVOS.md](UPLOAD_ARQUIVOS.md)). Os componentes antigos de upload local (IndexedDB) e os PDFs de exemplo ainda estão no projeto, mas não são usados no acervo.
+Senhas e tokens não são gravados no `localStorage`; a sessão depende apenas do cookie emitido pelo backend. O botão "Enviar material" abre o `PublishMaterialModal`, que envia os arquivos ao backend e publica o material (detalhes em [UPLOAD_ARQUIVOS.md](UPLOAD_ARQUIVOS.md)). O mapa de cada endpoint para a função do `client.js` e a tela correspondente está em [INTEGRACAO_FRONTEND.md](INTEGRACAO_FRONTEND.md). Os componentes antigos de upload local (IndexedDB) e os PDFs de exemplo ainda estão no projeto, mas não são usados no acervo.
 
 ## 3. Como executar
 
@@ -180,15 +181,17 @@ Repositório remoto: `github.com/FilipeOliiveira/ComuniCode`
 | 2026-11-16 | Filipe | Adiciona documentação geral do projeto (`docs/PROJETO.md`) |
 | 2026-11-16 | Filipe | Upload real de arquivos (Supabase Storage) e publicação pela interface *(branch `feature/upload-arquivos`)* |
 | 2026-11-16 | Filipe | Merge do PR #1 (`feature/upload-arquivos`) na `main` |
+| 2026-12-14 | Hyago | Integra na interface a edição/exclusão de materiais, o filtro por tag e a tela de cadastros |
+| 2026-12-17 | Filipe | Remove o submódulo `ComuniCode` e um arquivo adicionados por engano, atualiza a documentação e adiciona o plano de interação |
 
 A `main` foi atualizada por fast-forward até a `minha-nova-versao`, que já inclui e expande a interface criada em `feature/interface-comunicode`. O upload de arquivos foi desenvolvido na branch `feature/upload-arquivos` e integrado à `main` pelo PR #1.
 
 ## 5. Próximos passos
 
-- Editar e excluir materiais pela interface, e upload direto do navegador para arquivos maiores.
-- API e telas para comentários, avaliações, denúncias e moderação.
+- **Comentários, avaliações, denúncias, ranking e notificações**, em quatro fases, conforme [PLANO_INTERACAO.md](PLANO_INTERACAO.md). Há decisões do grupo pendentes (escala da nota, voto único, modelo de notificação).
+- Tratar a exclusão de postagem com denúncia: hoje o banco bloqueia (`ON DELETE RESTRICT`), e a API deve responder 409 e sugerir arquivar.
+- Upload direto do navegador para arquivos maiores.
 - Política de visibilidade de rascunhos e paginação das listagens.
-- Ranking por relevância e regra para verificar materiais.
 - Migrações versionadas do banco, CI e deploy com HTTPS (`SESSION_COOKIE_SECURE=true`).
 - Uma role dedicada no banco para o backend em produção, em vez de `postgres`.
 
