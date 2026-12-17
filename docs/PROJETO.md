@@ -18,7 +18,7 @@ O **ComuniCode** é um repositório de materiais acadêmicos. Alunos e professor
 | Postagens com anexos e tags (criar, editar, excluir) | ✅ Backend + frontend (editar e excluir pelo card) |
 | Acervo com busca e filtros combinados (inclusive por tag) | ✅ Frontend integrado à API |
 | Upload real de arquivos / publicação pela interface | ✅ Backend + frontend (Supabase Storage). Veja [UPLOAD_ARQUIVOS.md](UPLOAD_ARQUIVOS.md) |
-| Comentários, avaliações, denúncias, ranking, notificações | 📋 Planejado em [PLANO_INTERACAO.md](PLANO_INTERACAO.md). Comentário, avaliação e denúncia já têm tabela; notificação não tem |
+| Comentários, avaliações, denúncias, ranking, notificações | 📋 Planejado, com decisões fechadas, em [PLANO_INTERACAO.md](PLANO_INTERACAO.md). A migração `demo/database/migracoes/001_interacao.sql` (tabela `notificacao` e ajustes) aguarda revisão |
 
 ## 2. Arquitetura
 
@@ -26,6 +26,7 @@ O **ComuniCode** é um repositório de materiais acadêmicos. Alunos e professor
 ComuniCode/
 ├── demo/                         # Backend: Spring Boot + PostgreSQL (Supabase)
 │   ├── database/criar_banco_portal.sql
+│   ├── database/migracoes/       # SQL incremental, revisado pelo grupo antes de aplicar
 │   ├── src/main/java/com/example/demo/
 │   │   ├── config/               # SecurityConfig, TesteBancoConfig
 │   │   ├── controller/           # Endpoints REST + tratamento de erros
@@ -182,14 +183,14 @@ Repositório remoto: `github.com/FilipeOliiveira/ComuniCode`
 | 2026-11-16 | Filipe | Upload real de arquivos (Supabase Storage) e publicação pela interface *(branch `feature/upload-arquivos`)* |
 | 2026-11-16 | Filipe | Merge do PR #1 (`feature/upload-arquivos`) na `main` |
 | 2026-12-14 | Hyago | Integra na interface a edição/exclusão de materiais, o filtro por tag e a tela de cadastros |
-| 2026-12-17 | Filipe | Remove o submódulo `ComuniCode` e um arquivo adicionados por engano, atualiza a documentação e adiciona o plano de interação |
+| 2026-12-17 | Filipe | Remove o submódulo `ComuniCode` e um arquivo adicionados por engano, atualiza a documentação, adiciona o plano de interação com as decisões do grupo e o rascunho da migração 001 |
 
 A `main` foi atualizada por fast-forward até a `minha-nova-versao`, que já inclui e expande a interface criada em `feature/interface-comunicode`. O upload de arquivos foi desenvolvido na branch `feature/upload-arquivos` e integrado à `main` pelo PR #1.
 
 ## 5. Próximos passos
 
-- **Comentários, avaliações, denúncias, ranking e notificações**, em quatro fases, conforme [PLANO_INTERACAO.md](PLANO_INTERACAO.md). Há decisões do grupo pendentes (escala da nota, voto único, modelo de notificação).
-- Tratar a exclusão de postagem com denúncia: hoje o banco bloqueia (`ON DELETE RESTRICT`), e a API deve responder 409 e sugerir arquivar.
+- Revisar e aplicar a migração `001_interacao.sql` (Fase 0).
+- **Comentários, avaliações, denúncias, ranking e notificações**, nas fases 1 a 4 de [PLANO_INTERACAO.md](PLANO_INTERACAO.md). Decisões principais: nota de 1 a 5, um voto por usuário, peso 1/3/5 (aluno/professor/admin), notificações em tabela própria, e item denunciado só pode ser arquivado (não excluído nem editado), liberando uma nova publicação.
 - Upload direto do navegador para arquivos maiores.
 - Política de visibilidade de rascunhos e paginação das listagens.
 - Migrações versionadas do banco, CI e deploy com HTTPS (`SESSION_COOKIE_SECURE=true`).
