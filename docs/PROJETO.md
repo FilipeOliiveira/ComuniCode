@@ -209,7 +209,7 @@ Lista completa, com prioridades e sugestão de divisão, em [STATUS_E_PROXIMOS_P
 - Gestão de usuários pelo admin, perfil com troca de senha e recuperação de senha.
 - Edição e exclusão de disciplinas, conteúdos e tags; edição de tags e anexos de um material.
 - Upload direto do navegador para arquivos maiores.
-- Política de visibilidade de rascunhos e paginação das listagens.
+- Botões "Salvar como rascunho" e "Publicar" (o rascunho já é privado) e paginação das listagens.
 - Migrações versionadas do banco, CI e deploy com HTTPS (`SESSION_COOKIE_SECURE=true`).
 - Uma role dedicada no banco para o backend em produção, em vez de `postgres`.
 

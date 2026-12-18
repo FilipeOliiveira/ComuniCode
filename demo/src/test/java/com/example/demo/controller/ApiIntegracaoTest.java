@@ -246,7 +246,8 @@ class ApiIntegracaoTest {
         mvc.perform(post("/api/postagens").session(professorSession).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content(novaPostagem()))
                 .andExpect(status().isCreated()).andExpect(jsonPath("autorPerfil").value("PROFESSOR"));
-        mvc.perform(get("/api/postagens").param("autorId", professor.getId().toString()).session(session))
+        // A rota JSON cria rascunho, que so o autor (e admin) enxerga; por isso quem lista e o proprio professor.
+        mvc.perform(get("/api/postagens").param("autorId", professor.getId().toString()).session(professorSession))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].autorPerfil").value("PROFESSOR"))
                 .andExpect(jsonPath("$[0].disciplinaNome").value(conteudo.getDisciplina().getNome()))
                 .andExpect(jsonPath("$[0].email").doesNotExist());

@@ -23,7 +23,8 @@ O portal já cobre o ciclo principal: **entrar → encontrar material → abrir/
 | Moderação | Denúncias, fila do admin, bloqueio de exclusão de item denunciado, suspensão automática (> 70% de quem viu, mínimo 10) | Botão **Moderação** |
 | Notificações | Comentário, avaliação, denúncia, suspensão e reativação, com sino e contador | Cabeçalho |
 | Segurança | RLS ativo, banco só via backend, DTOs que rejeitam campos extras, nenhuma senha ou e-mail nas respostas, sem rota pública de admin | `SecurityConfig` |
-| Qualidade | 105 testes de backend, 29 unitários e 13 Playwright no frontend | `mvnw test`, `npm test` |
+| Materiais | Rascunho privado: só o autor e o admin o veem | `PostagemService.visivelPara` |
+| Qualidade | 122 testes de backend, 29 unitários e 14 Playwright no frontend | `mvnw test`, `npm test` |
 
 ## 3. Integração da interação (concluída)
 
@@ -39,7 +40,7 @@ Prioridade: 🔴 alta (necessário para uso real), 🟡 média (melhora muito o 
 
 | # | Item | Prioridade | Observação |
 |---|------|------------|------------|
-| 1 | **Política de rascunhos**: hoje um RASCUNHO aparece para todos e não existe botão "Publicar" | 🔴 | Decidir: rascunho visível só para o autor; botão para publicar |
+| 1 | **Rascunhos como funcionalidade**: o rascunho já é privado (só autor e admin), mas a interface não oferece "Salvar como rascunho" nem botão "Publicar" | 🟢 | Rota `PATCH /api/postagens/{id}/publicar` e os dois botões |
 | 2 | **Gestão de usuários pelo admin**: listar, desativar e reativar contas, promover professor | 🔴 | Hoje só se cria professor; desativar exige SQL |
 | 3 | **Perfil do usuário**: trocar a própria senha, editar nome e semestre | 🔴 | Não há rota para isso |
 | 4 | **Recuperar senha** por e-mail | 🟡 | Exige um serviço de e-mail (SMTP ou Resend) |

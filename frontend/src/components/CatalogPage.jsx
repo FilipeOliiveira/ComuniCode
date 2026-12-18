@@ -152,7 +152,7 @@ export default function CatalogPage({ client, user, onSignedOut }) {
   const clearFilters = () => { setFormat(0); setDiscipline('Todas'); setProfessor('todos'); setSearch(''); setTag('todas'); };
   const changeView = next => { setView(next); clearFilters(); };
   const tagLoading = tagMatches === undefined;
-  const listed = view === 'mine' ? catalog.materials : catalog.materials.filter(isListed);
+  const listed = view === 'mine' ? catalog.materials : catalog.materials.filter(material => isListed(material, user));
   const visible = sortCatalog(filterCatalog(tagMatches ? listed.filter(item => tagMatches.has(item.id)) : tagLoading ? [] : listed, { format, discipline, professor, search, ownerId: view === 'mine' ? user.id : null }), order);
   const suspendedMine = catalog.materials.filter(item => item.authorId === user.id && item.status === 'SUSPENSA');
   const disciplines = [{ id: 'Todas', label: 'Todas as disciplinas' }, ...catalog.disciplines];

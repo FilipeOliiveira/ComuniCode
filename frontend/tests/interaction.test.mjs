@@ -83,5 +83,11 @@ test('o card recebe média, votos, comentários e sinais de denúncia; ranking e
 
   assert.equal(isListed(materialFromApi({ ...base, status: 'SUSPENSA' })), false);
   assert.equal(isListed(materialFromApi({ ...base, status: 'ARQUIVADA' })), false);
-  assert.equal(isListed(materialFromApi({ ...base, status: 'RASCUNHO' })), true);
+  // Rascunho é privado: no acervo geral, só o autor vê o próprio (o admin recebe da API, mas não lista os alheios).
+  const rascunho = materialFromApi({ ...base, status: 'RASCUNHO', autorId: 'autor1' });
+  assert.equal(isListed(rascunho, { id: 'autor1', perfil: 'ALUNO' }), true);
+  assert.equal(isListed(rascunho, { id: 'outro', perfil: 'ALUNO' }), false);
+  assert.equal(isListed(rascunho, { id: 'admin1', perfil: 'ADMIN' }), false);
+  assert.equal(isListed(rascunho), false);
+  assert.equal(isListed(materialFromApi({ ...base, status: 'PUBLICADA' }), { id: 'outro' }), true);
 });

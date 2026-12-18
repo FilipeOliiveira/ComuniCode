@@ -47,8 +47,9 @@ export function materialFromApi(post) {
   };
 }
 
-// Itens arquivados ou suspensos não aparecem no acervo geral, só em "Meus materiais".
-export const isListed = material => material.status !== 'ARQUIVADA' && material.status !== 'SUSPENSA';
+// Acervo geral: arquivados e suspensos ficam só em "Meus materiais"; rascunho aparece apenas para o próprio autor.
+export const isListed = (material, user) => material.status !== 'ARQUIVADA' && material.status !== 'SUSPENSA'
+  && (material.status !== 'RASCUNHO' || (Boolean(user) && material.authorId === user.id));
 
 export function sortCatalog(items, order = 'recentes') {
   const byDate = (a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt);

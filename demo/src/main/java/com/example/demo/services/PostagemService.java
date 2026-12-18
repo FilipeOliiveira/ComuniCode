@@ -105,9 +105,9 @@ public class PostagemService {
     @Autowired
     private NotificacaoService notificacaoService;
 
-    /** Arquivados e suspensos so aparecem para o autor e para administradores. */
+    /** Rascunhos, arquivados e suspensos so aparecem para o autor e para administradores. */
     public static boolean visivelPara(Postagem postagem, Usuario usuario) {
-        if (postagem.getStatus() != StatusPostagem.ARQUIVADA && postagem.getStatus() != StatusPostagem.SUSPENSA) return true;
+        if (postagem.getStatus() == StatusPostagem.PUBLICADA) return true;
         return usuario != null && (postagem.getCriador().getId().equals(usuario.getId()) || Perfis.admin(usuario));
     }
 

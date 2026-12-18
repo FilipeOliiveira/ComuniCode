@@ -133,9 +133,10 @@ HTTP/HTTPS. O upload real usa a rota multipart, descrita em
 (pdf, png, jpg, jpeg, webp, mp4, doc, docx, ppt, pptx, odt, txt). Erros novos:
 413 para arquivo grande demais e 503 quando o Storage falha ou nao esta configurado.
 Pela rota JSON o servidor define o autor pela sessao e inicia a postagem como RASCUNHO;
-pela rota multipart ela ja nasce PUBLICADA. As consultas
-preservam a regra atual dos services, sem filtro de visibilidade por status; a politica
-de publicacao/rascunhos ainda precisa ser definida. As listas ainda nao sao paginadas.
+pela rota multipart ela ja nasce PUBLICADA. So postagens PUBLICADA aparecem para todos:
+RASCUNHO, ARQUIVADA e SUSPENSA so aparecem para o autor e para administradores; para os demais,
+somem das listas e as rotas da postagem respondem 404. Ainda nao ha rota para publicar um
+rascunho. As listas ainda nao sao paginadas.
 
 As respostas de postagens tambem incluem `autorPerfil`, `disciplinaId`,
 `disciplinaNome`, `conteudoTitulo` e `verificada`, para o frontend montar os

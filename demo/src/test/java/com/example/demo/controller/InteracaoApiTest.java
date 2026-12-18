@@ -166,8 +166,31 @@ class InteracaoApiTest {
     void naoDeveComentarEmRascunho() throws Exception {
         MockHttpSession sAutor = login(autor);
         String rascunho = criarRascunho(sAutor, "Rascunho");
-        enviar(post("/api/postagens/" + rascunho + "/comentarios"), login(leitor), "{\"texto\":\"Oi\"}")
+        // Mesmo o autor, que enxerga o proprio rascunho, nao comenta nele: so material publicado.
+        enviar(post("/api/postagens/" + rascunho + "/comentarios"), sAutor, "{\"texto\":\"Oi\"}")
                 .andExpect(status().isBadRequest());
+    }
+
+    /** Rascunho e privado: so o autor e os administradores o enxergam; para os demais, nao existe. */
+    @Test
+    void rascunhoSoApareceParaOAutorEParaAdmin() throws Exception {
+        MockHttpSession sAutor = login(autor), sLeitor = login(leitor), sProfessor = login(professor), sAdmin = login(admin);
+        String rascunho = criarRascunho(sAutor, "Rascunho privado");
+        String lista = "$[?(@.id == '" + rascunho + "')]";
+
+        for (MockHttpSession outro : new MockHttpSession[] {sLeitor, sProfessor}) {
+            mvc.perform(get("/api/postagens").session(outro)).andExpect(status().isOk()).andExpect(jsonPath(lista).isEmpty());
+            mvc.perform(get("/api/postagens").param("autorId", autor.getId().toString()).session(outro))
+                    .andExpect(jsonPath(lista).isEmpty());
+            mvc.perform(get("/api/postagens/" + rascunho).session(outro)).andExpect(status().isNotFound());
+            mvc.perform(get("/api/postagens/" + rascunho + "/comentarios").session(outro)).andExpect(status().isNotFound());
+            mvc.perform(get("/api/postagens/" + rascunho + "/avaliacao").session(outro)).andExpect(status().isNotFound());
+            enviar(post("/api/postagens/" + rascunho + "/denuncias"), outro, "{\"motivo\":\"SPAM\"}").andExpect(status().isNotFound());
+        }
+        for (MockHttpSession dono : new MockHttpSession[] {sAutor, sAdmin}) {
+            mvc.perform(get("/api/postagens").session(dono)).andExpect(jsonPath(lista + ".status").value("RASCUNHO"));
+            mvc.perform(get("/api/postagens/" + rascunho).session(dono)).andExpect(status().isOk());
+        }
     }
 
     // ---------------------------------------------------------------- avaliacoes e ranking

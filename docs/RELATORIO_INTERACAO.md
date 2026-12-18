@@ -60,7 +60,7 @@ Ações sobre o próprio item não geram notificação. Cada usuário só vê e 
 
 ### Visibilidade
 - Materiais ARQUIVADA e SUSPENSA só aparecem para o autor (em "Meus materiais") e para os admins. Para os demais usuários, a rota responde 404.
-- A visibilidade de RASCUNHO **não mudou**: ele continua aparecendo como antes. A política de rascunhos segue como decisão pendente.
+- RASCUNHO também é privado: só o autor (no acervo e em "Meus materiais") e os admins o veem. Para os demais, a rota responde 404. A interface não cria rascunhos (o envio publica direto); eles só surgem pela rota JSON.
 
 ## 3. Decisões tomadas durante a implementação
 
