@@ -2,7 +2,7 @@ import React from 'react';
 import Icon from './Icon.jsx';
 import MaterialCard from './MaterialCard.jsx';
 
-export default function MaterialSection({ id, title, description, icon, items, onShowAll, user, onEdit, onDelete, onArchive, onOpen }) {
+export default function MaterialSection({ id, title, description, icon, items, onShowAll, user, onEdit, onDelete, onArchive, onOpen, onModerate }) {
   if (!items.length) return null;
   return (
     <section id={id} className="mb-space-xl material-section" aria-labelledby={`${id}-heading`}>
@@ -17,7 +17,7 @@ export default function MaterialSection({ id, title, description, icon, items, o
         {onShowAll && <a href="#acervo" onClick={onShowAll} className="inline-flex shrink-0 items-center gap-1 font-label-md text-label-md text-primary hover:text-primary-fixed">Ver todos<Icon name="arrow_forward" className="text-base" /></a>}
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-space-lg">
-        {items.map(material => <MaterialCard key={material.id} material={material} user={user} onEdit={onEdit} onDelete={onDelete} onArchive={onArchive} onOpen={onOpen} />)}
+        {items.map(material => <MaterialCard key={material.id} material={material} user={user} onEdit={onEdit} onDelete={onDelete} onArchive={onArchive} onOpen={onOpen} onModerate={onModerate} />)}
       </div>
     </section>
   );

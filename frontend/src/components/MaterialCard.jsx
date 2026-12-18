@@ -5,7 +5,7 @@ import { materialDateLabel, ratingLabel } from '../data/catalog.js';
 const statuses = { RASCUNHO: 'Rascunho', PUBLICADA: 'Publicada', ARQUIVADA: 'Arquivada', SUSPENSA: 'Suspensa' };
 const roles = { professor: 'Professor', student: 'Aluno', admin: 'Administrador', unknown: 'Autor' };
 
-export default function MaterialCard({ material, user, onEdit, onDelete, onArchive, onOpen }) {
+export default function MaterialCard({ material, user, onEdit, onDelete, onArchive, onOpen, onModerate }) {
   // confirming: null | 'delete' | 'archive' | 'republish'
   const [confirming, setConfirming] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -13,6 +13,8 @@ export default function MaterialCard({ material, user, onEdit, onDelete, onArchi
   // Mesma regra do backend: autor ou administrador.
   const isAuthor = Boolean(user) && user.id === material.authorId;
   const canManage = isAuthor || user?.perfil === 'ADMIN';
+  // O aviso de denúncia muda conforme quem lê: o autor aguarda a análise; o admin é quem analisa.
+  const moderator = !isAuthor && user?.perfil === 'ADMIN';
   const suspended = material.status === 'SUSPENSA';
   const archived = material.status === 'ARQUIVADA';
   // D7: com denúncia não se exclui (só arquiva); com denúncia pendente ou suspenso não se edita.
@@ -60,8 +62,13 @@ export default function MaterialCard({ material, user, onEdit, onDelete, onArchi
       </div>
       {material.verified && <span className="text-body-sm text-primary">Material verificado</span>}
       {dateLabel && <div className="upload-date"><Icon name="calendar_today" className="text-base" /><span>Enviado em <time dateTime={material.uploadedAt}>{dateLabel}</time></span></div>}
-      {canManage && suspended && <p className="material-warning">Suspenso porque mais de 70% de quem viu denunciou. Arquive-o para voltar a publicar.</p>}
-      {canManage && !suspended && !archived && material.hasReport && <p className="material-warning">Este material recebeu denúncia: não pode ser excluído{material.pendingReport ? ' nem editado enquanto ela estiver em análise' : ''}, mas pode ser arquivado.</p>}
+      {isAuthor && suspended && <p className="material-warning">Suspenso porque mais de 70% de quem viu denunciou. Arquive-o para voltar a publicar.</p>}
+      {isAuthor && !suspended && !archived && material.hasReport && <p className="material-warning">Este material recebeu denúncia: não pode ser excluído{material.pendingReport ? ' nem editado enquanto ela estiver em análise' : ''}, mas pode ser arquivado.</p>}
+      {moderator && !archived && (suspended || material.pendingReport) && <div className="material-warning">
+        <p>{suspended ? 'Suspenso automaticamente: mais de 70% de quem viu denunciou. ' : ''}Denúncia pendente: cabe a você analisá-la em Moderação.</p>
+        {onModerate && <button type="button" onClick={onModerate} aria-label={`Analisar denúncia de ${material.title}`} className="card-action bg-surface-container-highest mt-space-xs"><Icon name="shield" className="text-base" />Analisar denúncia</button>}
+      </div>}
+      {moderator && !suspended && !archived && material.hasReport && !material.pendingReport && <p className="material-warning">Já recebeu denúncia: fica no histórico de moderação, então pode ser arquivado, mas não excluído.</p>}
     </div>
     <div className="attachment-list">
       {attachments.map(file => <div key={file.id}>

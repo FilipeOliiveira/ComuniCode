@@ -467,6 +467,9 @@ test('o próprio material ordena por relevância, avisa sobre suspensão e é ar
   await expect(page.getByRole('article').first()).toContainText('Árvores em Java');
 
   const old = page.getByRole('article').filter({ hasText: 'Lista antiga' });
+  // O autor continua vendo o aviso escrito para ele, sem o atalho de moderação.
+  await expect(old).toContainText('Este material recebeu denúncia: não pode ser excluído, mas pode ser arquivado.');
+  await expect(old.getByRole('button', { name: /Analisar denúncia/ })).toHaveCount(0);
   await expect(old.getByRole('button', { name: 'Excluir Lista antiga' })).toHaveCount(0);
   await expect(old.getByRole('button', { name: 'Editar Lista antiga' })).toBeVisible();
   await old.getByRole('button', { name: 'Arquivar e publicar nova versão de Lista antiga' }).click();
@@ -510,4 +513,21 @@ test('administrador resolve denúncia na fila de moderação e oculta comentári
   await expect(detail.getByRole('button', { name: 'Marcar como verificado' })).toBeVisible();
   const comments = detail.getByRole('list', { name: 'Comentários' });
   await expect(comments.getByRole('button', { name: 'Ocultar' })).toBeVisible();
+});
+
+test('administrador vê no card que a denúncia cabe a ele e abre a moderação dali', async ({ page }) => {
+  const state = await mockApi(page, true, 'ADMIN');
+  state.posts = [
+    { ...posts[0], possuiDenuncia: true, denunciaPendente: true },
+    { ...posts[0], id: 'p5', titulo: 'Material já analisado', possuiDenuncia: true, denunciaPendente: false },
+  ];
+  await page.goto('/');
+  const pending = page.getByRole('article').filter({ hasText: 'Árvores em Java' });
+  await expect(pending).toContainText('Denúncia pendente: cabe a você analisá-la em Moderação.');
+  await expect(pending).not.toContainText('enquanto ela estiver em análise');
+  const analyzed = page.getByRole('article').filter({ hasText: 'Material já analisado' });
+  await expect(analyzed).toContainText('Já recebeu denúncia: fica no histórico de moderação');
+  await expect(analyzed.getByRole('button', { name: /Analisar denúncia/ })).toHaveCount(0);
+  await pending.getByRole('button', { name: 'Analisar denúncia de Árvores em Java' }).click();
+  await expect(page.getByRole('dialog', { name: 'Moderação' })).toBeVisible();
 });

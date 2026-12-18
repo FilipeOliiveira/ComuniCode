@@ -223,7 +223,8 @@ export default function CatalogPage({ client, user, onSignedOut }) {
         {!loading && !tagLoading && !error && <>
           <MaterialSection id="materiais" title={view === 'mine' ? 'Meus materiais' : 'Acervo da comunidade'} description={view === 'mine' ? 'Materiais vinculados à sua conta, inclusive arquivados e suspensos' : order === 'relevancia' ? 'Mais bem avaliados primeiro (média bayesiana + selo de verificado)' : 'Mais recentes primeiro'} icon="auto_stories" items={visible}
             user={user} onEdit={material => { setNotice(''); setEditing(material); }} onDelete={deleteMaterial} onArchive={archiveMaterial}
-            onOpen={material => { setNotice(''); setOpened(material); }} />
+            onOpen={material => { setNotice(''); setOpened(material); }}
+            onModerate={user.perfil === 'ADMIN' ? () => { setNotice(''); setModerating(true); } : undefined} />
           {visible.length === 0 && <div className="empty-results rounded-xl bg-surface-container-low p-space-xl text-center">
             <Icon name="search_off" className="text-primary text-3xl" />
             <h2 className="font-headline-sm text-headline-sm mt-space-sm">{catalog.materials.length === 0 ? 'O acervo ainda está vazio' : 'Nenhum material encontrado'}</h2>
