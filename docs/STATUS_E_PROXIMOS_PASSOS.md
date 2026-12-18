@@ -1,6 +1,6 @@
 # ComuniCode: o que está pronto e o que falta
 
-> Situação em 2026-12-17, considerando a `main` mais a branch `feature/interacao`. Documento para a equipe dividir o trabalho que resta.
+> Situação da `main`, que já inclui a interação (comentários, avaliações, denúncias e notificações), com a migração 001 aplicada no Supabase. Documento para a equipe dividir o trabalho que resta.
 
 ## 1. Onde estamos
 
@@ -25,11 +25,11 @@ O portal já cobre o ciclo principal: **entrar → encontrar material → abrir/
 | Segurança | RLS ativo, banco só via backend, DTOs que rejeitam campos extras, nenhuma senha ou e-mail nas respostas, sem rota pública de admin | `SecurityConfig` |
 | Qualidade | 105 testes de backend, 29 unitários e 13 Playwright no frontend | `mvnw test`, `npm test` |
 
-## 3. Pendente imediato (bloqueia o merge da interação)
+## 3. Integração da interação (concluída)
 
-1. **Restaurar o projeto no Supabase**: ele está pausado e o banco recusa conexões.
-2. **Aplicar `demo/database/migracoes/001_interacao.sql`** pelo SQL Editor, uma vez. O backend da `feature/interacao` não sobe sem essa migração.
-3. Revisar e fazer o merge da `feature/interacao` na `main`.
+1. ✅ Projeto do Supabase restaurado.
+2. ✅ Migração `demo/database/migracoes/001_interacao.sql` aplicada no Supabase (tabelas `notificacao` e `visualizacao` conferidas). Não execute de novo: uma segunda execução falha de propósito.
+3. ✅ Código da interação integrado à `main`.
 
 ## 4. O que falta para o sistema ficar completo
 
@@ -59,7 +59,7 @@ Prioridade: 🔴 alta (necessário para uso real), 🟡 média (melhora muito o 
 |---|------|------------|------------|
 | 14 | **Deploy** do backend e do frontend com HTTPS | 🔴 | Por exemplo, Render ou Railway (backend) e Vercel ou Netlify (frontend), com `SESSION_COOKIE_SECURE=true` |
 | 15 | **Role própria no banco** para o backend, em vez de `postgres` | 🔴 | Princípio do menor privilégio |
-| 16 | **Migrações versionadas** (Flyway) no lugar de SQL manual | 🟡 | Evita esquecer migração, como a 001 agora |
+| 16 | **Migrações versionadas** (Flyway) no lugar de SQL manual | 🟡 | Evita depender de aplicar SQL à mão, como foi com a 001 |
 | 17 | **CI no GitHub Actions** rodando `mvnw test`, `npm test`, e2e e build a cada PR | 🟡 | |
 | 18 | **Limite de tentativas de login** (rate limit) | 🟡 | Proteção contra força bruta |
 | 19 | **Sessão compartilhada** (Spring Session JDBC/Redis) | 🟢 | Necessário só com mais de uma instância |
@@ -70,7 +70,7 @@ Prioridade: 🔴 alta (necessário para uso real), 🟡 média (melhora muito o 
 
 | Pessoa | Bloco | Itens |
 |--------|-------|-------|
-| 1 | Banco e infraestrutura | 3 (migração), 15, 16, 17 |
+| 1 | Banco e infraestrutura | 15, 16, 17 |
 | 2 | Contas e administração | 2, 3, 4, 18 |
 | 3 | Materiais e cadastros | 1, 5, 6, 7 |
 | 4 | Experiência e escala | 8, 9, 10, 12 |

@@ -1,8 +1,8 @@
 # Plano de ação: comentários, avaliações, denúncias, ranking e notificações
 
-> Status: **implementado** na branch `feature/interacao` (fases 0 a 4, backend e frontend). O que foi entregue, as decisões tomadas durante a implementação e como testar estão em [RELATORIO_INTERACAO.md](RELATORIO_INTERACAO.md). A migração 001 foi validada num Postgres local e falta aplicá-la no Supabase.
+> Status: **implementado** (fases 0 a 4, backend e frontend), desenvolvido na branch `feature/interacao` e já integrado à `main`. O que foi entregue, as decisões tomadas durante a implementação e como testar estão em [RELATORIO_INTERACAO.md](RELATORIO_INTERACAO.md). A migração 001 foi validada num Postgres local e aplicada no Supabase.
 > Plano escrito em 2026-12-17; decisões do grupo registradas em 2026-12-17.
-> Migração do banco: [`demo/database/migracoes/001_interacao.sql`](../demo/database/migracoes/001_interacao.sql) (aprovada; pendente no Supabase).
+> Migração do banco: [`demo/database/migracoes/001_interacao.sql`](../demo/database/migracoes/001_interacao.sql) (aprovada e aplicada no Supabase).
 
 ## 1. Ponto de partida
 

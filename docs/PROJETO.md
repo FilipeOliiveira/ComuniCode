@@ -2,7 +2,7 @@
 
 > Portal acadêmico colaborativo para alunos e professores de Ciência da Computação (UFMA) compartilharem materiais de estudo.
 
-Este documento descreve o estado da branch `main` mais a `feature/interacao` (comentários, avaliações, denúncias e notificações), que aguarda a migração 001 no Supabase para o merge.
+Este documento descreve o estado da branch `main`, que já inclui a interação (comentários, avaliações, denúncias e notificações), com a migração 001 aplicada no Supabase.
 
 ---
 
@@ -18,10 +18,10 @@ O **ComuniCode** é um repositório de materiais acadêmicos. Alunos e professor
 | Postagens com anexos e tags (criar, editar, excluir) | ✅ Backend + frontend (editar e excluir pelo card) |
 | Acervo com busca e filtros combinados (inclusive por tag) | ✅ Frontend integrado à API |
 | Upload real de arquivos / publicação pela interface | ✅ Backend + frontend (Supabase Storage). Veja [UPLOAD_ARQUIVOS.md](UPLOAD_ARQUIVOS.md) |
-| Comentários, avaliações e ranking | ✅ Backend + frontend (branch `feature/interacao`). Nota de 1 a 5 com peso por perfil, média bayesiana, selo "verificado" e ordenação por relevância |
-| Denúncias, moderação e suspensão automática | ✅ Backend + frontend (`feature/interacao`). Fila do admin; item denunciado só é arquivado; suspensão quando mais de 70% de quem viu denunciou |
-| Notificações | ✅ Backend + frontend (`feature/interacao`). Sino no cabeçalho |
-| Migração `001_interacao.sql` | ⚠️ Validada num Postgres local; **falta aplicar no Supabase** (projeto pausado). Sem ela, o backend da `feature/interacao` não sobe |
+| Comentários, avaliações e ranking | ✅ Backend + frontend. Nota de 1 a 5 com peso por perfil, média bayesiana, selo "verificado" e ordenação por relevância |
+| Denúncias, moderação e suspensão automática | ✅ Backend + frontend. Fila do admin; item denunciado só é arquivado; suspensão quando mais de 70% de quem viu denunciou |
+| Notificações | ✅ Backend + frontend. Sino no cabeçalho |
+| Migração `001_interacao.sql` | ✅ Validada num Postgres local e **aplicada no Supabase**. Num banco novo, precisa ser aplicada antes de subir o backend |
 
 Detalhes da interação em [RELATORIO_INTERACAO.md](RELATORIO_INTERACAO.md). O que falta para o sistema ficar completo está em [STATUS_E_PROXIMOS_PASSOS.md](STATUS_E_PROXIMOS_PASSOS.md), e o roteiro da apresentação, em [ROTEIRO_APRESENTACAO.md](ROTEIRO_APRESENTACAO.md).
 
@@ -206,7 +206,6 @@ A `main` foi atualizada por fast-forward até a `minha-nova-versao`, que já inc
 
 Lista completa, com prioridades e sugestão de divisão, em [STATUS_E_PROXIMOS_PASSOS.md](STATUS_E_PROXIMOS_PASSOS.md).
 
-- Restaurar o projeto no Supabase, aplicar a migração `001_interacao.sql` e fazer o merge da `feature/interacao`.
 - Gestão de usuários pelo admin, perfil com troca de senha e recuperação de senha.
 - Edição e exclusão de disciplinas, conteúdos e tags; edição de tags e anexos de um material.
 - Upload direto do navegador para arquivos maiores.

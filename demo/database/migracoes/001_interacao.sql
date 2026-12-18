@@ -1,19 +1,17 @@
 /*
 MIGRACAO 001 - INTERACAO (comentarios, avaliacoes, denuncias, notificacoes)
 
-STATUS: APROVADA E VALIDADA (2026-12-17) num PostgreSQL 16 local, depois de
-criar_banco_portal.sql, com o backend em ddl-auto=validate. AINDA NAO APLICADA
-no Supabase (o projeto estava pausado). O backend da branch feature/interacao
-NAO SOBE no Supabase antes desta migracao (validate falha por falta das tabelas).
+STATUS: APROVADA, VALIDADA num PostgreSQL 16 local e JA APLICADA no Supabase.
+NAO EXECUTE DE NOVO no banco do projeto.
 Plano e decisoes: docs/PLANO_INTERACAO.md (decisoes D1 a D9).
 
-EXECUCAO (depois de aprovada)
+EXECUCAO (so para um banco novo, criado com criar_banco_portal.sql)
 1. Supabase > SQL Editor > New query, como postgres.
 2. Colar este arquivo inteiro e executar uma unica vez.
 3. Uma segunda execucao falha de proposito (objetos ja existem).
 A transacao evita aplicacao parcial. O Hibernate segue com ddl-auto=validate:
-as entidades novas (Notificacao, Denuncia.comentario) so podem ir para a main
-depois que esta migracao estiver aplicada no banco.
+sem esta migracao o backend nao sobe (faltam as tabelas notificacao e
+visualizacao e a coluna denuncia.comentario_id).
 
 O QUE MUDA
 - D1: nota de avaliacao passa a ser inteiro de 1 a 5.

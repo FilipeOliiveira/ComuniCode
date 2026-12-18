@@ -1,6 +1,6 @@
 # Relatório: comentários, avaliações, ranking, denúncias, moderação e notificações
 
-> Branch `feature/interacao`, 2026-12-17. Plano original e decisões D1 a D9: [PLANO_INTERACAO.md](PLANO_INTERACAO.md).
+> Desenvolvido na branch `feature/interacao`, já integrado à `main`. Plano original e decisões D1 a D9: [PLANO_INTERACAO.md](PLANO_INTERACAO.md).
 
 ## 1. Resumo
 
@@ -8,7 +8,7 @@ As quatro fases do plano foram implementadas no backend e no frontend:
 
 | Fase | Entrega | Situação |
 |------|---------|----------|
-| 0. Banco | Migração `001_interacao.sql`: nota de 1 a 5, um voto por usuário, peso 3 para professores, denúncia de comentário, tabelas `visualizacao` e `notificacao` | ✅ Validada num PostgreSQL 16 local. ⚠️ **Falta aplicar no Supabase** (o projeto estava pausado, ver seção 6) |
+| 0. Banco | Migração `001_interacao.sql`: nota de 1 a 5, um voto por usuário, peso 3 para professores, denúncia de comentário, tabelas `visualizacao` e `notificacao` | ✅ Validada num PostgreSQL 16 local e **aplicada no Supabase** (ver seção 6) |
 | 1. Comentários | Criar, listar, editar, excluir (lógico), arquivar e moderar (ocultar/reexibir) | ✅ |
 | 2. Avaliações e ranking | Nota de 1 a 5 com peso por perfil, média ponderada, score bayesiano, selo "verificado" e ordenação por relevância | ✅ |
 | 3. Denúncias e moderação | Denúncia de material e de comentário, fila do admin, aceitar/rejeitar/arquivar, D7 e suspensão automática (D9) | ✅ |
@@ -116,7 +116,7 @@ npm.cmd run build
 
 ### Rodar o sistema
 
-1. Aplique a migração no Supabase (seção 6). Sem ela, o backend desta branch não sobe, porque o Hibernate valida o schema.
+1. A migração já está aplicada no Supabase do projeto (seção 6). Só num banco novo é preciso aplicá-la, porque sem ela o backend não sobe: o Hibernate valida o schema.
 2. `cd demo` e `.\mvnw.cmd spring-boot:run` (porta 8081).
 3. `cd frontend` e `npm.cmd run dev` (http://localhost:5173).
 
@@ -141,11 +141,8 @@ Com o Docker (`postgres:16-alpine`), apliquei `criar_banco_portal.sql` + `001_in
 
 Também conferi a interface no navegador: média ponderada de 4,5, que foi para 4,78 com o voto do admin (peso 5).
 
-## 6. Pendências desta entrega
+## 6. Migração no Supabase e pendências
 
-- ⚠️ **Aplicar `001_interacao.sql` no Supabase.** Durante a implementação o banco recusou conexões ("connection to database not available"), o que indica que o projeto está **pausado**. Passos:
-  1. Restaurar o projeto no painel do Supabase.
-  2. SQL Editor > colar `demo/database/migracoes/001_interacao.sql` > executar uma única vez (a transação evita aplicação parcial).
-  3. Conferir com `select count(*) from notificacao;` e `select count(*) from visualizacao;`.
-- Merge da `feature/interacao` na `main` **só depois** da migração aplicada, porque o backend valida o schema ao iniciar.
+- ✅ **`001_interacao.sql` aplicada no Supabase.** Durante a implementação o projeto estava pausado. Depois de restaurado, a migração foi executada uma única vez pelo SQL Editor e conferida com `select count(*) from notificacao;` e `select count(*) from visualizacao;`. **Não execute de novo:** uma segunda execução falha de propósito.
+- ✅ Código da interação integrado à `main`.
 - Melhorias sugeridas, fora do escopo desta entrega: paginação de comentários e notificações, notificação em tempo real e um painel com histórico de moderação. Estão listadas em [STATUS_E_PROXIMOS_PASSOS.md](STATUS_E_PROXIMOS_PASSOS.md).
