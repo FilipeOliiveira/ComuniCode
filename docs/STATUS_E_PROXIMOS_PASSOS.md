@@ -24,7 +24,7 @@ O portal já cobre o ciclo principal: **entrar → encontrar material → abrir/
 | Notificações | Comentário, avaliação, denúncia, suspensão e reativação, com sino e contador | Cabeçalho |
 | Segurança | RLS ativo, banco só via backend, DTOs que rejeitam campos extras, nenhuma senha ou e-mail nas respostas, sem rota pública de admin | `SecurityConfig` |
 | Materiais | Rascunho privado: só o autor e o admin o veem | `PostagemService.visivelPara` |
-| Qualidade | 122 testes de backend, 29 unitários e 14 Playwright no frontend | `mvnw test`, `npm test` |
+| Qualidade | 122 testes de backend, 22 unitários e 14 Playwright no frontend | `mvnw test`, `npm test` |
 
 ## 3. Integração da interação (concluída)
 
@@ -85,4 +85,3 @@ O deploy (14) fica para o fim, com o grupo todo, depois do CI.
 - [PLANO_INTERACAO.md](PLANO_INTERACAO.md): decisões D1 a D9.
 - [UPLOAD_ARQUIVOS.md](UPLOAD_ARQUIVOS.md) e [INTEGRACAO_FRONTEND.md](INTEGRACAO_FRONTEND.md).
 - [`demo/README_API.md`](../demo/README_API.md): referência da API.
-- [ROTEIRO_APRESENTACAO.md](ROTEIRO_APRESENTACAO.md): roteiro da apresentação.

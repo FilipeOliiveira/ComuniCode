@@ -61,8 +61,6 @@ Para ou## Limites desta etapa
 
 Não há paginação: o acervo, os comentários e as notificações vêm de uma vez. A busca
 filtra a lista já carregada, e o sino de notificações consulta a API a cada 60 segundos.
-Os componentes antigos de upload local (`UploadMaterialModal`, `useUploads`) continuam no
-projeto, mas não são usados; a publicação real é feita por `PublishMaterialModal`.
 Datas `LocalDateTime` preservam o dia informado pela API; datas com fuso são exibidas em
 America/Fortaleza. A lista do que falta está em
 [STATUS_E_PROXIMOS_PASSOS.md](../docs/STATUS_E_PROXIMOS_PASSOS.md).
@@ -80,7 +78,7 @@ npm.cmd run test:e2e
 ```
 
 Os testes Node verificam o cliente HTTP, contrato de cadastro, CSRF, filtros,
-URLs dos anexos, datas, encaminhamento pelo proxy e arquivos de referência.
+URLs dos anexos, datas, encaminhamento pelo proxy, publicação e interação.
 Os testes Playwright usam o Edge instalado no Windows, em modo headless, e uma
 API simulada: cadastro, login, cookie, renovação de CSRF, logout, recarga, sessão
 expirada, erros, filtros e layout de celular. Não gravam dados no Supabase.

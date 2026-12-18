@@ -93,8 +93,6 @@ Clique em "Abrir arquivo"
 | `api/client.js` | `contents`, `tags` e `publish` (multipart com CSRF). |
 | `data/catalog.js` | Aceita a rota `/api/anexos/<uuid>/arquivo` como link seguro. |
 
-O modal antigo (`UploadMaterialModal`, `useUploads`, `data/uploads.js`, com IndexedDB) continua no projeto, mas fora de uso.
-
 ## 5. Configuração (uma vez por projeto Supabase)
 
 > **No projeto do grupo isto já está feito:** o bucket `materiais` existe e as chaves já estão no `demo/.env` compartilhado entre os integrantes. Os passos abaixo servem só para um projeto Supabase novo.

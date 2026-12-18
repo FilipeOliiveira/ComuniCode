@@ -101,14 +101,14 @@ A referência das rotas está em [`demo/README_API.md`](../demo/README_API.md).
 
 ```powershell
 cd demo
-.\mvnw.cmd test                                   # 105 testes (H2, não acessa o Supabase)
+.\mvnw.cmd test                                   # 122 testes hoje (H2, não acessa o Supabase)
 .\mvnw.cmd test "-Dtest=InteracaoApiTest,RegrasInteracaoTest"   # só os de interação
 ```
 
 ```powershell
 cd frontend
-npm.cmd test          # 29 testes unitários
-npm.cmd run test:e2e  # 13 testes Playwright (Edge, API simulada)
+npm.cmd test          # 22 testes unitários hoje
+npm.cmd run test:e2e  # 14 testes Playwright hoje (Edge, API simulada)
 npm.cmd run build
 ```
 

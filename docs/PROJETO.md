@@ -23,7 +23,7 @@ O **ComuniCode** é um repositório de materiais acadêmicos. Alunos e professor
 | Notificações | ✅ Backend + frontend. Sino no cabeçalho |
 | Migração `001_interacao.sql` | ✅ Validada num Postgres local e **aplicada no Supabase**. Num banco novo, precisa ser aplicada antes de subir o backend |
 
-Detalhes da interação em [RELATORIO_INTERACAO.md](RELATORIO_INTERACAO.md). O que falta para o sistema ficar completo está em [STATUS_E_PROXIMOS_PASSOS.md](STATUS_E_PROXIMOS_PASSOS.md), e o roteiro da apresentação, em [ROTEIRO_APRESENTACAO.md](ROTEIRO_APRESENTACAO.md).
+Detalhes da interação em [RELATORIO_INTERACAO.md](RELATORIO_INTERACAO.md). O que falta para o sistema ficar completo está em [STATUS_E_PROXIMOS_PASSOS.md](STATUS_E_PROXIMOS_PASSOS.md).
 
 ## 2. Arquitetura
 
@@ -51,7 +51,7 @@ ComuniCode/
 │   ├── tests/                    # node:test e Playwright (tests/browser)
 │   └── vite.config.js            # Proxy /api → backend
 ├── .vscode/launch.json           # Configurações de execução do backend
-└── docs/                         # Esta documentação, UPLOAD_ARQUIVOS, INTEGRACAO_FRONTEND, PLANO/RELATORIO_INTERACAO, STATUS_E_PROXIMOS_PASSOS e ROTEIRO_APRESENTACAO
+└── docs/                         # Esta documentação, UPLOAD_ARQUIVOS, INTEGRACAO_FRONTEND, PLANO/RELATORIO_INTERACAO, STATUS_E_PROXIMOS_PASSOS e o diagrama de classes (PDF)
 ```
 
 ```
@@ -142,7 +142,7 @@ Fluxo da interface:
 5. **`ManageCatalogModal`** (botão **Cadastros**) cadastra tags e conteúdos (professor/admin) e disciplinas e professores (admin).
 6. **`api/client.js`** centraliza as chamadas com `credentials: 'include'` e o cabeçalho CSRF.
 
-Senhas e tokens não são gravados no `localStorage`; a sessão depende apenas do cookie emitido pelo backend. O botão "Enviar material" abre o `PublishMaterialModal`, que envia os arquivos ao backend e publica o material (detalhes em [UPLOAD_ARQUIVOS.md](UPLOAD_ARQUIVOS.md)). O mapa de cada endpoint para a função do `client.js` e a tela correspondente está em [INTEGRACAO_FRONTEND.md](INTEGRACAO_FRONTEND.md). Os componentes antigos de upload local (IndexedDB) e os PDFs de exemplo ainda estão no projeto, mas não são usados no acervo.
+Senhas e tokens não são gravados no `localStorage`; a sessão depende apenas do cookie emitido pelo backend. O botão "Enviar material" abre o `PublishMaterialModal`, que envia os arquivos ao backend e publica o material (detalhes em [UPLOAD_ARQUIVOS.md](UPLOAD_ARQUIVOS.md)). O mapa de cada endpoint para a função do `client.js` e a tela correspondente está em [INTEGRACAO_FRONTEND.md](INTEGRACAO_FRONTEND.md).
 
 ## 3. Como executar
 
@@ -169,7 +169,7 @@ Use sempre o mesmo host (`localhost` **ou** `127.0.0.1`) para que o cookie de se
 **Testes**
 
 ```powershell
-cd demo;     .\mvnw.cmd test        # 105 testes, unitários + H2 (não acessa o Supabase)
+cd demo;     .\mvnw.cmd test        # 122 testes, unitários + H2 (não acessa o Supabase)
 cd frontend; npm.cmd test           # unitários
 cd frontend; npm.cmd run test:e2e   # Playwright
 ```

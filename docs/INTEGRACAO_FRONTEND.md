@@ -29,5 +29,5 @@ Formatos assumidos (conferidos nos DTOs Java):
 - `PATCH /api/postagens/{id}` recebe `{ titulo, descricao }` (record `EdicaoRequest`); só esses campos mudam.
 - `GET /api/postagens` aceita **um** filtro por vez (`conteudoId`, `autorId` ou `tagId`); com mais de um o backend responde 400.
   "Meus materiais" continua filtrando no navegador por `autorId`, como já fazia.
-- `POST /api/auth/cadastro/professor`: `pesoAvaliacao` é fixado em 1 pelo backend; `titulacao` é opcional.
+- `POST /api/auth/cadastro/professor`: `pesoAvaliacao` é fixado em 3 pelo backend (aluno vale 1 e administrador 5); `titulacao` é opcional.
 - Campos opcionais vazios são enviados como `null`; números de formulário são convertidos para inteiro.

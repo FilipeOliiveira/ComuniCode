@@ -6,3 +6,6 @@ replay_pid*.log
 # Sistema operacional
 .DS_Store
 Thumbs.db
+
+# Logs e arquivos de execução locais
+.runtime/

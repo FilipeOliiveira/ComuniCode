@@ -159,6 +159,7 @@ Os testes de backend que usam o banco real (`*SupabaseIT`) estão descritos em
 ## Documentação detalhada
 
 - [docs/PROJETO.md](docs/PROJETO.md): arquitetura, modelo de dados e decisões
+- [Diagrama de classes (PDF)](<docs/User Management Framework-2026-09-12-194317.pdf>): modelo do domínio
 - [demo/README_API.md](demo/README_API.md): todas as rotas da API
 - [demo/README_SUPABASE.md](demo/README_SUPABASE.md): configuração do banco
 - [docs/UPLOAD_ARQUIVOS.md](docs/UPLOAD_ARQUIVOS.md): envio de arquivos
