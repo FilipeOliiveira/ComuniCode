@@ -20,6 +20,11 @@ executa esse arquivo automaticamente. Ele foi incluído sem alterações em rela
 à entrega anterior. Para configurações/comandos deste projeto, siga este README,
 pois os comentários do SQL descrevem também outras formas de integração.
 
+Depois do script base, aplique **uma única vez**, em ordem, as migrações de
+`database/migracoes/`. Hoje existe só a `001_interacao.sql` (comentários, avaliações,
+denúncias, visualizações e notificações), que leva o banco a 16 tabelas. Com
+`ddl-auto=validate`, o backend não inicia enquanto a migração não estiver aplicada.
+
 ## 2. Configurar conexão
 
 No Supabase, abra Connect > JDBC. Em rede IPv4, use Session pooler (porta 5432).

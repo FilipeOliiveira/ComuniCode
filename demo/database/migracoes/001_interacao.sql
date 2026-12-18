@@ -1,8 +1,11 @@
 /*
 MIGRACAO 001 - INTERACAO (comentarios, avaliacoes, denuncias, notificacoes)
 
-STATUS: RASCUNHO. NAO EXECUTAR antes da revisao do grupo.
-Plano e decisoes: docs/PLANO_INTERACAO.md (decisoes D1 a D8).
+STATUS: APROVADA E VALIDADA (2026-12-17) num PostgreSQL 16 local, depois de
+criar_banco_portal.sql, com o backend em ddl-auto=validate. AINDA NAO APLICADA
+no Supabase (o projeto estava pausado). O backend da branch feature/interacao
+NAO SOBE no Supabase antes desta migracao (validate falha por falta das tabelas).
+Plano e decisoes: docs/PLANO_INTERACAO.md (decisoes D1 a D9).
 
 EXECUCAO (depois de aprovada)
 1. Supabase > SQL Editor > New query, como postgres.

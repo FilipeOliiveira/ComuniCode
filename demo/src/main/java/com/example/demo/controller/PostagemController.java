@@ -45,12 +45,22 @@ public class PostagemController {
     @GetMapping
     public List<PostagemResponse> listar(@RequestParam(required = false) UUID conteudoId,
                                         @RequestParam(required = false) UUID autorId,
-                                        @RequestParam(required = false) UUID tagId) {
-        return service.listar(conteudoId, autorId, tagId);
+                                        @RequestParam(required = false) UUID tagId,
+                                        @RequestParam(required = false) String ordenar,
+                                        @AuthenticationPrincipal UsuarioAutenticado principal) {
+        return service.listar(conteudoId, autorId, tagId, ordenar, principal.getId());
     }
 
+    /** Abrir o detalhe registra a visualizacao do usuario. */
     @GetMapping("/{id}")
-    public PostagemResponse buscar(@PathVariable UUID id) { return service.buscar(id); }
+    public PostagemResponse buscar(@PathVariable UUID id, @AuthenticationPrincipal UsuarioAutenticado principal) {
+        return service.buscar(id, principal.getId());
+    }
+
+    @PatchMapping("/{id}/arquivar")
+    public PostagemResponse arquivar(@PathVariable UUID id, @AuthenticationPrincipal UsuarioAutenticado principal) {
+        return service.arquivar(id, principal.getId());
+    }
 
     @PatchMapping("/{id}")
     public PostagemResponse editar(@PathVariable UUID id, @RequestBody EdicaoRequest request,

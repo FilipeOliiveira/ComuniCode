@@ -1,3 +1,4 @@
 package com.example.demo.model;
 
-public enum StatusPostagem { RASCUNHO, PUBLICADA, ARQUIVADA }
+/** SUSPENSA: retirada do acervo automaticamente por denuncias (ver ModeracaoService). */
+public enum StatusPostagem { RASCUNHO, PUBLICADA, ARQUIVADA, SUSPENSA }

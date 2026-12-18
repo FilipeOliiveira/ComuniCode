@@ -13,7 +13,17 @@ escrita, erros convertidos em `ApiError` com a `mensagem` do `ApiExceptionHandle
 | `POST /api/conteudos` | `createContent({ titulo, descricao, ordem, disciplinaId })` | **Cadastros** → aba Conteúdo (PROFESSOR/ADMIN) |
 | `POST /api/disciplinas` | `createDiscipline({ nome, codigo, descricao, cargaHoraria, periodo })` | **Cadastros** → aba Disciplina (ADMIN) |
 | `POST /api/auth/cadastro/professor` | `registerProfessor({ nome, email, senha, registro, titulacao })` | **Cadastros** → aba Professor (ADMIN) |
-| `GET /api/postagens/{id}`, `GET /api/conteudos/{id}`, `GET /api/disciplinas/{id}`, `GET /api/disciplinas?nome=`, `GET /api/tags/busca?nome=`, `POST /api/postagens` (JSON com anexos por URL) | `post`, `content`, `discipline`, `disciplines(options, nome)`, `tagByName`, `createPost` | Só no serviço: nenhuma tela atual precisa deles |
+| `GET /api/postagens?ordenar=relevancia` | `posts(options, filtros)` + `sortCatalog` | Seletor **Ordenar por** no acervo |
+| `GET /api/postagens/{id}` | `post(id)` | Abrir **Avaliar e comentar** (`MaterialDetailModal`); registra a visualização |
+| `PATCH /api/postagens/{id}/arquivar` | `archivePost(id)` | Botões **Arquivar** e **Arquivar e publicar nova versão** no card |
+| `GET`/`POST /api/postagens/{id}/comentarios`, `PATCH`/`DELETE /api/comentarios/{id}`, `PATCH .../arquivar` | `comments`, `createComment`, `updateComment`, `deleteComment`, `archiveComment` | Comentários no `MaterialDetailModal` |
+| `PATCH /api/comentarios/{id}/status` | `setCommentStatus(id, status)` | **Ocultar** / **Reexibir** comentário (ADMIN) |
+| `GET`/`PUT`/`DELETE /api/postagens/{id}/avaliacao` | `rating`, `rate`, `removeRating` | Estrelas no `MaterialDetailModal` |
+| `PATCH /api/postagens/{id}/verificada` | `setVerified(id, valor)` | **Marcar como verificado** (PROFESSOR/ADMIN) |
+| `POST /api/postagens/{id}/denuncias`, `POST /api/comentarios/{id}/denuncias` | `reportPost`, `reportComment` | **Denunciar material** / **Denunciar comentário** |
+| `GET /api/denuncias`, `PATCH /api/denuncias/{id}` | `reports(status)`, `resolveReport(id, dados)` | Botão **Moderação** (`ModerationModal`, ADMIN) |
+| `GET /api/notificacoes`, `/contagem`, `PATCH .../lida`, `/lidas` | `notifications`, `notificationCount`, `markNotificationRead`, `markAllNotificationsRead` | Sino no cabeçalho (`NotificationBell`) |
+| `GET /api/conteudos/{id}`, `GET /api/disciplinas/{id}`, `GET /api/disciplinas?nome=`, `GET /api/tags/busca?nome=`, `POST /api/postagens` (JSON com anexos por URL) | `content`, `discipline`, `disciplines(options, nome)`, `tagByName`, `createPost` | Só no serviço: nenhuma tela atual precisa deles |
 
 Formatos assumidos (conferidos nos DTOs Java):
 - `PATCH /api/postagens/{id}` recebe `{ titulo, descricao }` (record `EdicaoRequest`); só esses campos mudam.

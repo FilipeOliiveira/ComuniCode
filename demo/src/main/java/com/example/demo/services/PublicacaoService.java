@@ -51,6 +51,8 @@ public class PublicacaoService {
             throw new IllegalArgumentException("A postagem deve conter pelo menos uma tag.");
         }
         List<ValidadorArquivos.ArquivoValidado> validados = validador.validar(arquivos);
+        // Antes de enviar arquivos: quem tem material suspenso nao publica (D9).
+        postagemService.garantirSemSuspensao(autorId);
 
         List<ReferenciaArmazenamento> enviados = new ArrayList<>();
         try {

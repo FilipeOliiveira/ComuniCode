@@ -40,7 +40,25 @@ export function materialFromApi(post) {
     content: post.conteudoTitulo, uploadedAt: post.dataCriacao, status: post.status,
     verified: post.verificada === true, tags: (post.tags || []).map(tag => tag.nome),
     attachments: (post.anexos || []).map(attachmentFromApi),
+    rating: Number(post.pontuacao) || 0, ratingCount: Number(post.totalAvaliacoes) || 0,
+    score: Number(post.scoreRelevancia) || 0, commentCount: Number(post.totalComentarios) || 0,
+    // Só vêm verdadeiros para o autor ou um admin.
+    hasReport: post.possuiDenuncia === true, pendingReport: post.denunciaPendente === true,
   };
+}
+
+// Itens arquivados ou suspensos não aparecem no acervo geral, só em "Meus materiais".
+export const isListed = material => material.status !== 'ARQUIVADA' && material.status !== 'SUSPENSA';
+
+export function sortCatalog(items, order = 'recentes') {
+  const byDate = (a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt);
+  return [...items].sort(order === 'relevancia' ? (a, b) => b.score - a.score || byDate(a, b) : byDate);
+}
+
+export function ratingLabel(material) {
+  if (!material.ratingCount) return 'Sem avaliações';
+  const average = material.rating.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return `${average} (${material.ratingCount} ${material.ratingCount === 1 ? 'avaliação' : 'avaliações'})`;
 }
 
 const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

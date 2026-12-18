@@ -23,6 +23,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/cadastro/aluno").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/cadastro/professor", "/api/disciplinas").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/conteudos", "/api/tags").hasAnyRole("ADMIN", "PROFESSOR")
+                // Moderacao: fila de denuncias e status de comentarios so para admin (os services conferem de novo).
+                .requestMatchers("/api/denuncias", "/api/denuncias/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/api/comentarios/*/status").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PATCH, "/api/postagens/*/verificada").hasAnyRole("ADMIN", "PROFESSOR")
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll())
             .requestCache(cache -> cache.disable())

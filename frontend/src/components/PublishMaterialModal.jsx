@@ -4,11 +4,12 @@ import { FILE_ACCEPT, MAX_FILES, buildPublicationForm, formatBytes, mergeFiles, 
 
 const byName = (a, b) => a.label.localeCompare(b.label, 'pt-BR');
 
-export default function PublishMaterialModal({ client, disciplines, onClose, onPublished, onSignedOut }) {
+// initial: { title, description } ao publicar a nova versão de um material arquivado.
+export default function PublishMaterialModal({ client, disciplines, initial, onClose, onPublished, onSignedOut }) {
   const dialog = useRef(null);
   const fileInput = useRef(null);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const [title, setTitle] = useState(initial?.title || '');
+  const [description, setDescription] = useState(initial?.description || '');
   const [disciplineId, setDisciplineId] = useState('');
   const [contents, setContents] = useState({ items: [], loading: false });
   const [contentId, setContentId] = useState('');

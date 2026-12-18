@@ -12,7 +12,14 @@ const posts = [
 async function mockApi(page, authenticated = false, perfil = 'ALUNO') {
   const state = { authenticated, token: 'antes', posts, unavailable: false, catalogError: false, logoutError: false, registration: null,
     tags: [{ id: 't1', nome: 'Java' }, { id: 't2', nome: 'Algoritmos' }], published: null, publishError: false,
-    me: { ...user, perfil }, created: {}, edited: null, deleted: null, deleteError: false };
+    me: { ...user, perfil }, created: {}, edited: null, deleted: null, deleteError: false,
+    comments: [{ id: 'k1', postagemId: 'p1', autorId: 'prof1', autorNome: 'Geraldo Braz', autorPerfil: 'PROFESSOR', texto: 'Revisem o capítulo 3.', dataCriacao: '2026-10-30T09:00:00', status: 'ATIVO', editado: false, podeEditar: false, podeExcluir: false, podeArquivar: false, possuiDenuncia: false, denunciaPendente: false }],
+    rating: { postagemId: 'p1', media: 0, totalAvaliacoes: 0, minhaNota: null, scoreRelevancia: 0, verificada: false },
+    rated: null, commented: null, reported: null, archived: null, resolved: null, viewed: [],
+    reports: [{ id: 'r1', alvo: 'POSTAGEM', postagemId: 'p1', postagemTitulo: 'Árvores em Java', itemStatus: 'SUSPENSA', autorItemNome: 'Geraldo Braz', denuncianteNome: 'Bia', motivo: 'PLAGIO', descricao: 'Copiado do livro', dataCriacao: '2026-10-31T10:00:00', status: 'PENDENTE', visualizadores: 10, denunciantes: 8, percentual: 0.8 }],
+    notifications: [{ id: 'n1', tipo: 'NOVO_COMENTARIO', mensagem: 'Geraldo Braz comentou em “Meu resumo de cálculo”.', postagemId: 'p2', lida: false, dataCriacao: '2026-10-31T08:00:00' },
+      { id: 'n2', tipo: 'NOVA_AVALIACAO', mensagem: 'Seu material recebeu nota 5.', postagemId: 'p2', lida: true, dataCriacao: '2026-10-30T08:00:00' }],
+    readAll: false };
   if (authenticated) await page.context().addCookies([{ name: 'JSESSIONID', value: 'logged', url: 'http://127.0.0.1:4173', httpOnly: true, sameSite: 'Lax' }]);
   await page.route(/https:\/\/fonts\.(googleapis|gstatic)\.com\//, route => route.abort());
   await page.route(url => url.pathname.startsWith('/api/'), async route => {
@@ -23,7 +30,7 @@ async function mockApi(page, authenticated = false, perfil = 'ALUNO') {
     const hasSession = state.authenticated && headers.cookie?.includes('JSESSIONID=logged');
     if (state.unavailable) return reply(503, {});
     if (path === '/api/auth/csrf') return reply(200, { headerName: 'X-CSRF-TOKEN', token: state.token });
-    if (['POST', 'PATCH', 'DELETE'].includes(request.method()) && headers['x-csrf-token'] !== state.token) return reply(403, { mensagem: 'CSRF inválido' });
+    if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method()) && headers['x-csrf-token'] !== state.token) return reply(403, { mensagem: 'CSRF inválido' });
     if (path === '/api/auth/login') {
       const data = new URLSearchParams(request.postData());
       if (data.get('email') !== user.email || data.get('senha') !== 'senha-teste') return reply(401, { mensagem: 'Credenciais invalidas.' });
@@ -79,6 +86,57 @@ async function mockApi(page, authenticated = false, perfil = 'ALUNO') {
       state.deleted = postId;
       state.posts = state.posts.filter(post => post.id !== postId);
       return reply(204, null);
+    }
+    if (postId && request.method() === 'GET') {
+      state.viewed.push(postId);
+      const found = state.posts.find(post => post.id === postId);
+      return found ? reply(200, found) : reply(404, { status: 404, mensagem: 'Postagem nao encontrada.' });
+    }
+    const method = request.method();
+    const archiveId = path.match(/^\/api\/postagens\/([^/]+)\/arquivar$/)?.[1];
+    if (archiveId && method === 'PATCH') {
+      state.archived = archiveId;
+      const updated = { ...state.posts.find(post => post.id === archiveId), status: 'ARQUIVADA' };
+      state.posts = state.posts.map(post => post.id === archiveId ? updated : post);
+      return reply(200, updated);
+    }
+    if (/^\/api\/postagens\/[^/]+\/comentarios$/.test(path)) {
+      if (method === 'POST') {
+        state.commented = request.postDataJSON();
+        state.comments = [...state.comments, { id: `k${state.comments.length + 1}`, postagemId: 'p1', autorId: user.id, autorNome: user.nome, autorPerfil: 'ALUNO', texto: state.commented.texto, dataCriacao: '2026-11-01T10:00:00', status: 'ATIVO', editado: false, podeEditar: true, podeExcluir: true, podeArquivar: true, possuiDenuncia: false, denunciaPendente: false }];
+        return reply(201, state.comments.at(-1));
+      }
+      return reply(200, state.comments);
+    }
+    if (/^\/api\/postagens\/[^/]+\/avaliacao$/.test(path)) {
+      if (method === 'PUT') {
+        state.rated = request.postDataJSON();
+        state.rating = { ...state.rating, media: state.rated.nota, totalAvaliacoes: 1, minhaNota: state.rated.nota, scoreRelevancia: (9 + state.rated.nota) / 4 };
+      }
+      return reply(200, state.rating);
+    }
+    if (/^\/api\/(postagens|comentarios)\/[^/]+\/denuncias$/.test(path) && method === 'POST') {
+      state.reported = { path, ...request.postDataJSON() };
+      return reply(201, { id: 'r9', status: 'PENDENTE' });
+    }
+    if (path === '/api/denuncias') return reply(200, new URL(request.url()).searchParams.get('status') === 'PENDENTE' ? state.reports.filter(item => item.status === 'PENDENTE') : state.reports);
+    const reportId = path.match(/^\/api\/denuncias\/([^/]+)$/)?.[1];
+    if (reportId && method === 'PATCH') {
+      state.resolved = request.postDataJSON();
+      state.reports = state.reports.map(item => item.id === reportId ? { ...item, status: state.resolved.status } : item);
+      return reply(200, state.reports.find(item => item.id === reportId));
+    }
+    if (path === '/api/notificacoes/contagem') return reply(200, { naoLidas: state.notifications.filter(item => !item.lida).length });
+    if (path === '/api/notificacoes') return reply(200, state.notifications);
+    if (path === '/api/notificacoes/lidas' && method === 'PATCH') {
+      state.readAll = true;
+      state.notifications = state.notifications.map(item => ({ ...item, lida: true }));
+      return reply(204, null);
+    }
+    const readId = path.match(/^\/api\/notificacoes\/([^/]+)\/lida$/)?.[1];
+    if (readId && method === 'PATCH') {
+      state.notifications = state.notifications.map(item => item.id === readId ? { ...item, lida: true } : item);
+      return reply(200, state.notifications.find(item => item.id === readId));
     }
     if (path === '/api/postagens') {
       const tagId = new URL(request.url()).searchParams.get('tagId');
@@ -345,4 +403,111 @@ test('professor vê apenas os cadastros de tag e conteúdo', async ({ page }) =>
   await page.getByRole('button', { name: 'Cadastros' }).click();
   const dialog = page.getByRole('dialog', { name: 'Cadastros' });
   await expect(dialog.getByRole('group', { name: 'O que cadastrar' }).getByRole('button')).toHaveText(['Tag', 'Conteúdo']);
+});
+
+test('aluno abre o material, avalia, comenta, denuncia e usa o sino de notificações', async ({ page }) => {
+  const state = await mockApi(page, true);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Notificações (1 não lida)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Detalhes de Árvores em Java' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Árvores em Java' });
+  await expect(dialog.getByRole('list', { name: 'Comentários' })).toContainText('Revisem o capítulo 3.');
+  expect(state.viewed).toContain('p1');
+
+  await dialog.getByRole('button', { name: 'Dar nota 4' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Sua nota 4 foi registrada');
+  expect(state.rated).toEqual({ nota: 4 });
+  await expect(dialog.getByRole('button', { name: 'Dar nota 4' })).toHaveAttribute('aria-pressed', 'true');
+
+  await dialog.getByRole('button', { name: 'Publicar comentário' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Escreva o comentário.');
+  await dialog.getByLabel('Escreva um comentário').fill('  Muito útil, obrigado!  ');
+  await dialog.getByRole('button', { name: 'Publicar comentário' }).click();
+  await expect(dialog.getByRole('list', { name: 'Comentários' })).toContainText('Muito útil, obrigado!');
+  expect(state.commented).toEqual({ texto: 'Muito útil, obrigado!' });
+
+  await dialog.getByRole('button', { name: 'Denunciar material' }).click();
+  const form = dialog.getByRole('form', { name: 'Denunciar material' });
+  await form.getByRole('combobox', { name: 'Motivo' }).selectOption('OUTRO');
+  await form.getByRole('button', { name: 'Enviar denúncia' }).click();
+  await expect(form.getByText('Descreva o problema')).toBeVisible();
+  expect(state.reported).toBe(null);
+  await form.getByLabel(/Detalhes/).fill('Arquivo corrompido');
+  await form.getByRole('button', { name: 'Enviar denúncia' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Denúncia enviada');
+  expect(state.reported).toEqual({ path: '/api/postagens/p1/denuncias', motivo: 'OUTRO', descricao: 'Arquivo corrompido' });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('article').filter({ hasText: 'Árvores em Java' })).toContainText('4,0 (1 avaliação)');
+  await expect(page.getByRole('article').filter({ hasText: 'Árvores em Java' })).toContainText('2 comentários');
+
+  await page.getByRole('button', { name: 'Notificações (1 não lida)' }).click();
+  const panel = page.getByRole('region', { name: 'Lista de notificações' });
+  await expect(panel).toContainText('Geraldo Braz comentou');
+  await panel.getByRole('button', { name: 'Marcar todas como lidas' }).click();
+  await expect.poll(() => state.readAll).toBe(true);
+  await expect(page.getByRole('button', { name: 'Notificações', exact: true })).toBeVisible();
+  await panel.getByRole('button', { name: /Seu material recebeu nota 5/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Meu resumo de cálculo' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Meu resumo de cálculo' })).toContainText('Você não pode avaliar o próprio material');
+});
+
+test('o próprio material ordena por relevância, avisa sobre suspensão e é arquivado em vez de excluído', async ({ page }) => {
+  const state = await mockApi(page, true);
+  state.posts = [
+    { ...posts[0], scoreRelevancia: 4.2, pontuacao: 4.5, totalAvaliacoes: 3 },
+    { ...posts[1], status: 'SUSPENSA', possuiDenuncia: true, denunciaPendente: true },
+    { ...posts[1], id: 'p4', titulo: 'Lista antiga', status: 'PUBLICADA', dataCriacao: '2026-11-02T10:00:00', possuiDenuncia: true, denunciaPendente: false },
+  ];
+  await page.goto('/');
+  await expect(page.getByText(/Seu material “Meu resumo de cálculo” foi suspenso/)).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(2);
+  await expect(page.getByRole('article').first()).toContainText('Lista antiga');
+  await page.getByRole('combobox', { name: 'Ordenar por' }).selectOption('relevancia');
+  await expect(page.getByRole('article').first()).toContainText('Árvores em Java');
+
+  const old = page.getByRole('article').filter({ hasText: 'Lista antiga' });
+  await expect(old.getByRole('button', { name: 'Excluir Lista antiga' })).toHaveCount(0);
+  await expect(old.getByRole('button', { name: 'Editar Lista antiga' })).toBeVisible();
+  await old.getByRole('button', { name: 'Arquivar e publicar nova versão de Lista antiga' }).click();
+  await old.getByRole('button', { name: 'Arquivar e continuar' }).click();
+  await expect.poll(() => state.archived).toBe('p4');
+  const publish = page.getByRole('dialog', { name: 'Enviar material' });
+  await expect(publish.getByLabel('Título do material')).toHaveValue('Lista antiga');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('article')).toHaveCount(1);
+
+  await page.getByRole('link', { name: 'Meus materiais', exact: true }).click();
+  await expect(page.getByRole('article')).toHaveCount(2);
+  const suspended = page.getByRole('article').filter({ hasText: 'Meu resumo de cálculo' });
+  await expect(suspended).toContainText('Suspensa');
+  await expect(suspended.getByRole('button', { name: 'Editar Meu resumo de cálculo' })).toHaveCount(0);
+  await suspended.getByRole('button', { name: 'Arquivar Meu resumo de cálculo' }).click();
+  await suspended.getByRole('button', { name: 'Confirmar arquivamento' }).click();
+  await expect(suspended).toContainText('Arquivada');
+  await expect.poll(() => state.archived).toBe('p2');
+  await expect(page.getByText(/foi suspenso/)).toHaveCount(0);
+});
+
+test('administrador resolve denúncia na fila de moderação e oculta comentário', async ({ page }) => {
+  const state = await mockApi(page, true, 'ADMIN');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Moderação' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Moderação' });
+  const list = dialog.getByRole('list', { name: 'Denúncias' });
+  await expect(list).toContainText('8 de 10 pessoas que viram denunciaram (80%)');
+  await expect(list).toContainText('Situação do item: Suspenso');
+  await list.getByRole('button', { name: 'Rejeitar' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Denúncia rejeitada');
+  expect(state.resolved).toEqual({ status: 'REJEITADA', arquivarItem: false });
+  await expect(dialog.getByText('Nenhuma denúncia pendente.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Todas' }).click();
+  await expect(list).toContainText('Rejeitada');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Detalhes de Árvores em Java' }).click();
+  const detail = page.getByRole('dialog', { name: 'Árvores em Java' });
+  await expect(detail.getByRole('button', { name: 'Marcar como verificado' })).toBeVisible();
+  const comments = detail.getByRole('list', { name: 'Comentários' });
+  await expect(comments.getByRole('button', { name: 'Ocultar' })).toBeVisible();
 });

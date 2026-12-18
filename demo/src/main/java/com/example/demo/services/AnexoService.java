@@ -20,17 +20,26 @@ public class AnexoService {
 
     private final AnexoRepository anexos;
     private final ArmazenamentoArquivos armazenamento;
+    private final PostagemService postagens;
+    private final ModeracaoService moderacao;
 
-    public AnexoService(AnexoRepository anexos, ArmazenamentoArquivos armazenamento) {
+    public AnexoService(AnexoRepository anexos, ArmazenamentoArquivos armazenamento, PostagemService postagens,
+                        ModeracaoService moderacao) {
         this.anexos = anexos;
         this.armazenamento = armazenamento;
+        this.postagens = postagens;
+        this.moderacao = moderacao;
     }
 
-    @Transactional(readOnly = true)
-    public URI linkTemporario(UUID idAnexo) {
+    /** Baixar um anexo tambem conta como visualizacao da postagem; suspensos/arquivados so para autor e admin. */
+    @Transactional
+    public URI linkTemporario(UUID idAnexo, UUID usuarioId) {
         if (idAnexo == null) throw new IllegalArgumentException("O ID e obrigatorio.");
         Anexo anexo = anexos.findById(idAnexo)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Anexo nao encontrado."));
+        UUID postagemId = anexo.getPostagem().getId();
+        postagens.buscarVisivel(postagemId, usuarioId);
+        moderacao.registrarVisualizacao(postagemId, usuarioId);
         if (!ReferenciaArmazenamento.ehInterna(anexo.getUrl())) {
             throw new RecursoNaoEncontradoException("Este anexo nao esta hospedado no portal.");
         }

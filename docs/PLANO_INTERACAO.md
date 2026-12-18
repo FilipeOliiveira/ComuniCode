@@ -1,8 +1,8 @@
 # Plano de ação: comentários, avaliações, denúncias, ranking e notificações
 
-> Status: **decisões fechadas, implementação não iniciada**. Branch sugerida: `feature/interacao`.
+> Status: **implementado** na branch `feature/interacao` (fases 0 a 4, backend e frontend). O que foi entregue, as decisões tomadas durante a implementação e como testar estão em [RELATORIO_INTERACAO.md](RELATORIO_INTERACAO.md). A migração 001 foi validada num Postgres local e falta aplicá-la no Supabase.
 > Plano escrito em 2026-12-17; decisões do grupo registradas em 2026-12-17.
-> Migração do banco: [`demo/database/migracoes/001_interacao.sql`](../demo/database/migracoes/001_interacao.sql) (rascunho, ainda não aplicada).
+> Migração do banco: [`demo/database/migracoes/001_interacao.sql`](../demo/database/migracoes/001_interacao.sql) (aprovada; pendente no Supabase).
 
 ## 1. Ponto de partida
 

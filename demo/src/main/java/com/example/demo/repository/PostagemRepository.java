@@ -11,4 +11,5 @@ public interface PostagemRepository extends JpaRepository<Postagem, UUID> {
     java.util.List<Postagem> findByConteudoIdOrderByDataCriacaoDesc(UUID idConteudo);
     java.util.List<Postagem> findByCriadorIdOrderByDataCriacaoDesc(UUID idAutor);
     java.util.List<Postagem> findDistinctByTagsIdOrderByDataCriacaoDesc(UUID idTag);
+    boolean existsByCriadorIdAndStatus(UUID idAutor, com.example.demo.model.StatusPostagem status);
 }

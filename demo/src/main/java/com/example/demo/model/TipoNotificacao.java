@@ -1,0 +1,6 @@
+package com.example.demo.model;
+
+public enum TipoNotificacao {
+    NOVO_COMENTARIO, NOVA_AVALIACAO, DENUNCIA_RECEBIDA, DENUNCIA_RESOLVIDA,
+    ITEM_SUSPENSO, ITEM_REATIVADO, ITEM_ARQUIVADO
+}

@@ -10,7 +10,7 @@ public record CadastroProfessorRequest(String nome, String email, String senha, 
         professor.setEmail(email);
         professor.setRegistro(registro);
         professor.setTitulacao(titulacao);
-        professor.setPesoAvaliacao(BigDecimal.ONE);
+        professor.setPesoAvaliacao(BigDecimal.valueOf(3)); // peso do voto do professor (aluno = 1, admin = 5)
         return professor;
     }
 }

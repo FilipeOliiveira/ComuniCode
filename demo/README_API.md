@@ -79,13 +79,32 @@ Todo POST requer CSRF, inclusive o cadastro publico.
 | GET /api/tags | Autenticado | Lista |
 | GET /api/tags/busca | Autenticado | nome obrigatorio |
 | POST /api/tags | Professor ou admin | nome |
-| GET /api/postagens | Autenticado | Um filtro opcional: conteudoId, autorId ou tagId |
-| GET /api/postagens/{id} | Autenticado | UUID |
+| GET /api/postagens | Autenticado | Um filtro opcional: conteudoId, autorId ou tagId; `ordenar=recentes` (padrao) ou `relevancia` |
+| GET /api/postagens/{id} | Autenticado | UUID; registra a visualizacao (base da suspensao) |
 | POST /api/postagens (JSON) | Autenticado | Exemplo abaixo; cria RASCUNHO com anexos externos |
 | POST /api/postagens (multipart) | Autenticado | Partes `dados` (JSON) e `arquivos` (1 a 5); publica com upload real |
 | GET /api/anexos/{id}/arquivo | Autenticado | Redireciona (302) para link temporario de 60 s no Storage |
 | PATCH /api/postagens/{id} | Autor ou admin | titulo obrigatorio, descricao opcional |
-| DELETE /api/postagens/{id} | Autor ou admin | Sem corpo |
+| DELETE /api/postagens/{id} | Autor ou admin | Sem corpo; 409 se o item ja recebeu denuncia |
+| PATCH /api/postagens/{id}/arquivar | Autor ou admin | Sem corpo; unico caminho para item denunciado |
+| GET /api/postagens/{id}/comentarios | Autenticado | Lista (ocultos/suspensos so para autor e admin) |
+| POST /api/postagens/{id}/comentarios | Autenticado | texto (1 a 2000 caracteres); so em postagem PUBLICADA |
+| PATCH /api/comentarios/{id} | Autor | texto; 409 com denuncia pendente ou suspenso |
+| DELETE /api/comentarios/{id} | Autor ou admin | Exclusao logica; 409 se ja recebeu denuncia |
+| PATCH /api/comentarios/{id}/arquivar | Autor ou admin | Sem corpo |
+| PATCH /api/comentarios/{id}/status | Admin | status: ATIVO ou OCULTO |
+| POST /api/comentarios/{id}/denuncias | Autenticado (nao o autor) | motivo, descricao (obrigatoria se OUTRO) |
+| GET /api/postagens/{id}/avaliacao | Autenticado | Media ponderada, total, minhaNota, score, verificada |
+| PUT /api/postagens/{id}/avaliacao | Autenticado (nao o autor) | nota de 1 a 5; um voto por usuario (cria ou troca) |
+| DELETE /api/postagens/{id}/avaliacao | Autenticado | Remove o proprio voto |
+| PATCH /api/postagens/{id}/verificada | Professor ou admin | verificada (true/false) |
+| POST /api/postagens/{id}/denuncias | Autenticado (nao o autor) | motivo (SPAM, OFENSIVO, PLAGIO, OUTRO), descricao |
+| GET /api/denuncias | Admin | Filtro opcional status (PENDENTE, ANALISADA, REJEITADA) |
+| PATCH /api/denuncias/{id} | Admin | status (ANALISADA ou REJEITADA), arquivarItem opcional |
+| GET /api/notificacoes | Autenticado | Filtro opcional naoLidas=true; so as do proprio usuario |
+| GET /api/notificacoes/contagem | Autenticado | { naoLidas } |
+| PATCH /api/notificacoes/{id}/lida | Dono | 404 para notificacao de outro usuario |
+| PATCH /api/notificacoes/lidas | Autenticado | Marca todas como lidas |
 | GET /actuator/health | Publico | Saude, sem detalhes internos |
 
 Criacoes retornam 201; exclusao e logout, 204. Erros de negocio retornam
@@ -126,9 +145,26 @@ Os filtros combinados da interface atuam sobre a lista carregada; os filtros
 individuais existentes no endpoint permanecem com o mesmo contrato.
 
 Para evitar autoatribuicao de privilegios, professores sao cadastrados por admin
-e recebem peso inicial 1. O primeiro administrador deve ser provisionado por um
+e recebem peso inicial 3 (peso do voto; aluno vale 1 e admin 5). O primeiro administrador deve ser provisionado por um
 responsavel no banco (usuario ativo com hash BCrypt e registro correspondente em
 administrador); nao existe rota publica nem senha padrao para criar administrador.
+
+## Interacao e moderacao
+
+Regras completas em [docs/RELATORIO_INTERACAO.md](../docs/RELATORIO_INTERACAO.md).
+
+- Visibilidade: postagens ARQUIVADA e SUSPENSA, e comentarios OCULTO, SUSPENSO e
+  ARQUIVADO, so aparecem para o autor e para admins; para os demais a rota responde 404.
+- Ranking: `scoreRelevancia = (3*m + soma(peso*nota)) / (3 + soma(peso)) + 0,5 se verificada`,
+  com `m` igual a media ponderada global. `pontuacao` e a media ponderada da postagem.
+  As respostas de postagem trazem tambem `totalAvaliacoes`, `totalComentarios`,
+  `possuiDenuncia` e `denunciaPendente` (os dois ultimos so para autor e admin).
+- Suspensao automatica: quando mais de 70% de quem viu o item o denunciou, com no minimo
+  10 visualizacoes (`portal.moderacao.percentual-suspensao` e `portal.moderacao.minimo-visualizacoes`).
+  Denuncias de admins e do proprio autor nao contam. Enquanto houver item suspenso, o autor
+  recebe 403 ao criar outro item do mesmo tipo; arquivar o item suspenso libera.
+- Notificacoes: novo comentario e nova avaliacao (para o autor), denuncia recebida (para os
+  admins), denuncia resolvida, item suspenso, reativado ou arquivado.
 
 ## Testes e limites desta etapa
 

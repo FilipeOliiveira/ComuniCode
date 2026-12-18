@@ -13,7 +13,7 @@
 .auth-submit { width: 100%; margin-top: 8px; padding: 12px; }
 .auth-switch { display: block; margin: 24px auto 0; font-size: 14px; }
 .session-screen { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; text-align: center; }
-.catalog-filters { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(160px, 1fr) minmax(160px, 1fr) auto; gap: 20px; }
+.catalog-filters { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 20px; }
 .attachment-list { display: flex; flex-direction: column; gap: 12px; padding-top: 20px; }
 .attachment-name { color: #c7c4d7; font-size: 12px; margin-bottom: 8px; }
 .ui-icon { width: 1.25em; height: 1.25em; flex-shrink: 0; display: inline-block; vertical-align: middle; }
@@ -120,3 +120,28 @@ img { background: #2a2a2a; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
 }
+
+/* Interação: avaliações, comentários, denúncias, moderação e notificações */
+.material-stats { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: #c7c4d7; }
+.material-stats span { display: inline-flex; align-items: center; gap: 6px; }
+.material-warning { padding: 10px 12px; border-radius: 8px; background: #3b1d1f; color: #ffdad6; font-size: 12px; }
+.detail-block { margin-top: 20px; padding-top: 16px; border-top: 1px solid #353534; }
+.detail-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+.star-button { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: #2a2a2a; color: #908fa0; }
+.star-button.is-on { color: #f7be1d; }
+.star-button.is-on svg { fill: currentColor; }
+.comment-list { display: flex; flex-direction: column; gap: 10px; }
+.comment-item { padding: 12px 14px; border-radius: 12px; background: #201f1f; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.comment-item.is-muted { opacity: .75; border: 1px dashed #464554; }
+.comment-action { font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 6px; background: #2a2a2a; }
+.report-form { margin-top: 8px; padding: 12px; border-radius: 10px; background: #2a1d20; }
+.report-form fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.notification-button { position: relative; padding: 10px; }
+.notification-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; background: #ffb4ab; color: #690005; font-size: 10px; line-height: 18px; text-align: center; }
+.notification-panel { position: fixed; top: 68px; right: 12px; width: min(380px, calc(100vw - 24px)); max-height: min(70dvh, 520px); overflow: auto; padding: 14px; border: 1px solid #464554; border-radius: 14px; background: #1c1b1b; box-shadow: 0 18px 60px #000a; z-index: 60; }
+.notification-item { width: 100%; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px; border-radius: 8px; font-size: 13px; color: #c7c4d7; }
+.notification-item:hover { background: #2a2a2a; }
+.notification-item.is-unread { background: #28223e; color: #e1e0ff; }
+.notification-item small { font-size: 11px; color: #908fa0; }
+.suspension-banner { display: flex; gap: 10px; align-items: flex-start; padding: 16px; margin-bottom: 24px; border-radius: 12px; background: #3b1d1f; color: #ffdad6; font-size: 14px; }
+@media (max-width: 600px) { .notification-panel { top: 120px; } }

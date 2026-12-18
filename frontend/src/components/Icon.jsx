@@ -15,6 +15,14 @@ const paths = {
   delete: 'M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14 M10 11v6 M14 11v6',
   library_add: 'M4 6v14h14 M8 2h12v14H8z M14 6v6 M11 9h6',
   cloud_upload: 'M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8 M12 21v-8 M9 16l3-3 3 3',
+  star: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z',
+  chat: 'M4 5h16v11H9l-5 4z',
+  flag: 'M5 21V4 M5 4h11l-2 4 2 4H5',
+  bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0',
+  archive: 'M3 4h18v4H3z M5 8v12h14V8 M10 12h4',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4',
+  visibility: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+  sort: 'M4 6h16 M7 12h10 M10 18h4',
 };
 
 export default function Icon({ name, className = '' }) {

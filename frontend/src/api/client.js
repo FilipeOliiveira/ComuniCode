@@ -43,6 +43,8 @@ export function createApi(fetcher = (...args) => fetch(...args)) {
 
   const post = (path, body, contentType) => send('POST', path, body, contentType);
   const postJson = (path, data) => post(path, JSON.stringify(data), 'application/json');
+  const json = (method, path, data) => send(method, path, data === undefined ? undefined : JSON.stringify(data), data === undefined ? undefined : 'application/json');
+  const id = value => encodeURIComponent(value);
   const text = value => (typeof value === 'string' ? value.trim() : value) || null;
   const integer = value => (value === '' || value === null || value === undefined ? null : Number(value));
   const query = params => {
@@ -102,6 +104,36 @@ export function createApi(fetcher = (...args) => fetch(...args)) {
     updatePost: (id, data) => send('PATCH', `/postagens/${encodeURIComponent(id)}`,
       JSON.stringify({ titulo: data.titulo.trim(), descricao: text(data.descricao) }), 'application/json'),
     deletePost: id => send('DELETE', `/postagens/${encodeURIComponent(id)}`),
+    // Autor ou ADMIN. Tira do acervo sem apagar (único caminho para material denunciado).
+    archivePost: postId => json('PATCH', `/postagens/${id(postId)}/arquivar`),
+
+    // Comentários.
+    comments: (postId, options) => request(`/postagens/${id(postId)}/comentarios`, options),
+    createComment: (postId, texto) => json('POST', `/postagens/${id(postId)}/comentarios`, { texto: texto.trim() }),
+    updateComment: (commentId, texto) => json('PATCH', `/comentarios/${id(commentId)}`, { texto: texto.trim() }),
+    deleteComment: commentId => send('DELETE', `/comentarios/${id(commentId)}`),
+    archiveComment: commentId => json('PATCH', `/comentarios/${id(commentId)}/arquivar`),
+    // Apenas ADMIN: ATIVO ou OCULTO.
+    setCommentStatus: (commentId, status) => json('PATCH', `/comentarios/${id(commentId)}/status`, { status }),
+
+    // Avaliações (nota de 1 a 5, um voto por usuário) e selo de verificado (PROFESSOR ou ADMIN).
+    rating: (postId, options) => request(`/postagens/${id(postId)}/avaliacao`, options),
+    rate: (postId, nota) => json('PUT', `/postagens/${id(postId)}/avaliacao`, { nota: Number(nota) }),
+    removeRating: postId => send('DELETE', `/postagens/${id(postId)}/avaliacao`),
+    setVerified: (postId, verificada) => json('PATCH', `/postagens/${id(postId)}/verificada`, { verificada: Boolean(verificada) }),
+
+    // Denúncias. motivo: SPAM, OFENSIVO, PLAGIO ou OUTRO (OUTRO exige descrição).
+    reportPost: (postId, data) => json('POST', `/postagens/${id(postId)}/denuncias`, { motivo: data.motivo, descricao: text(data.descricao) }),
+    reportComment: (commentId, data) => json('POST', `/comentarios/${id(commentId)}/denuncias`, { motivo: data.motivo, descricao: text(data.descricao) }),
+    // Apenas ADMIN.
+    reports: (status, options) => request(`/denuncias${query({ status })}`, options),
+    resolveReport: (reportId, data) => json('PATCH', `/denuncias/${id(reportId)}`, { status: data.status, arquivarItem: Boolean(data.arquivarItem) }),
+
+    // Notificações do usuário logado.
+    notifications: (options, onlyUnread = false) => request(`/notificacoes${onlyUnread ? '?naoLidas=true' : ''}`, options),
+    notificationCount: options => request('/notificacoes/contagem', options),
+    markNotificationRead: notificationId => json('PATCH', `/notificacoes/${id(notificationId)}/lida`),
+    markAllNotificationsRead: () => json('PATCH', '/notificacoes/lidas'),
   };
 }
 

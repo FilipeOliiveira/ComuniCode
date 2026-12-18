@@ -11,4 +11,7 @@ import java.util.UUID; // Importar o UUID
 public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     Optional<Usuario> findByEmail(String email);
     Optional<Usuario> findByEmailIgnoreCase(String email);
+
+    @org.springframework.data.jpa.repository.Query("select a.id from Administrador a where a.ativo = true")
+    java.util.List<UUID> idsDeAdministradoresAtivos();
 }

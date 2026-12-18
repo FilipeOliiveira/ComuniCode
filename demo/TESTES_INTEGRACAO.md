@@ -15,7 +15,7 @@ Para gravar o aluno Joao e o professor Geraldo e consultar depois no painel:
 Este teste faz COMMIT e mantem os registros. No Table Editor, tabela `usuario`,
 procure `joao.teste@example.invalid` e `geraldo.teste@example.invalid`.
 Os dados especificos ficam em `aluno` (matricula `TESTE-JOAO-001`, semestre 1)
-e `professor` (registro `TESTE-GERALDO-001`, peso 1), com os mesmos IDs de usuario.
+e `professor` (registro `TESTE-GERALDO-001`, peso 1, definido pelo proprio teste; a migracao 001 muda para 3 os professores que ja existiam com peso 1), com os mesmos IDs de usuario.
 As senhas sao aleatorias, armazenadas com BCrypt, e nao sao exibidas.
 Ao repetir, os cadastros existentes com esses emails sao conferidos e reutilizados,
 sem atualizar seus dados. O teste nao roda no comando comum `mvnw.cmd test`.
