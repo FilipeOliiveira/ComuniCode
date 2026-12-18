@@ -1,8 +1,11 @@
 # COMUNICODE — Frontend
 
-Interface React/Vite integrada à API Spring Boot: login, cadastro de aluno, logout,
-restauração da sessão, listagem de materiais e filtros combinados. O acervo usa
+Interface React/Vite integrada à API Spring Boot: login, cadastro, sessão, acervo com
+busca e filtros, publicação com upload de arquivos, comentários, avaliações, denúncias,
+moderação, notificações e telas de cadastro para professor e administrador. O acervo usa
 somente os registros retornados pelo backend, sem inserir dados de exemplo.
+
+Para a visão geral do sistema e o passo a passo completo, veja o [README principal](../README.md).
 
 ## Executar o projeto
 
@@ -48,27 +51,23 @@ não permite escolher perfil. Um acervo sem postagens exibe uma mensagem de vazi
 - Disciplinas e postagens vêm de `/api/disciplinas` e `/api/postagens`. Os cartões
   exibem autor, perfil, disciplina, status e todos os anexos. O selo de verificação
   se refere ao material, sem atribuir verificação automaticamente a professores.
-- Pesquisa, professor, disciplina e formato são combinados no navegador sobre a
+- Pesquisa, professor, disciplina, formato e tag são combinados no navegador sobre a
   lista carregada. Professores do filtro são os autores desse perfil presentes no
   acervo. “Meus materiais” seleciona o ID do usuário autenticado.
 - Carregamento, falha de conexão, erro de consulta e lista vazia têm estados próprios.
   Use “Atualizar acervo” para buscar novos registros.
 
-Para outro endereço do backend, copie `.env.example` para `.env.local`, ajuste
-`API_PROXY_TARGET` e reinicie o Vite. Esse valor é usado apenas pelo proxy;
-nunca coloque senha do banco em variáveis do frontend.
+Para ou## Limites desta etapa
 
-## Limites desta etapa
+Não há paginação: o acervo, os comentários e as notificações vêm de uma vez. A busca
+filtra a lista já carregada, e o sino de notificações consulta a API a cada 60 segundos.
+Os componentes antigos de upload local (`UploadMaterialModal`, `useUploads`) continuam no
+projeto, mas não são usados; a publicação real é feita por `PublishMaterialModal`.
+Datas `LocalDateTime` preservam o dia informado pela API; datas com fuso são exibidas em
+America/Fortaleza. A lista do que falta está em
+[STATUS_E_PROXIMOS_PASSOS.md](../docs/STATUS_E_PROXIMOS_PASSOS.md).
 
-Login, cadastro e listagem estão conectados. Publicação, arquivamento e upload real
-ficam para a próxima etapa. O botão de envio está desabilitado com essa indicação;
-os antigos componentes de upload local e PDFs de referência continuam no projeto,
-mas não são usados como conteúdo da conta nem enviados ao servidor.
-
-A interface exibe o status recebido. A política de visibilidade de rascunhos ainda
-é a da API existente: as consultas não filtram por status. Não há paginação nem
-implementação de favoritos, notificações, comentários, avaliações ou denúncias.
-Os anexos abrem a URL já cadastrada; acesso e download dependem do servidor que
+nexos abrem a URL já cadastrada; acesso e download dependem do servidor que
 hospeda o arquivo. Datas `LocalDateTime` preservam o dia informado pela API;
 datas com fuso são exibidas em America/Fortaleza.
 
