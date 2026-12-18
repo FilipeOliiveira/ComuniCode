@@ -169,7 +169,7 @@ Use sempre o mesmo host (`localhost` **ou** `127.0.0.1`) para que o cookie de se
 **Testes**
 
 ```powershell
-cd demo;     .\mvnw.cmd test        # 122 testes, unitários + H2 (não acessa o Supabase)
+cd demo;     .\mvnw.cmd test        # 107 testes, unitários + H2 (não acessa o Supabase)
 cd frontend; npm.cmd test           # unitários
 cd frontend; npm.cmd run test:e2e   # Playwright
 ```
@@ -198,9 +198,16 @@ Repositório remoto: `github.com/FilipeOliiveira/ComuniCode`
 | 2026-11-16 | Filipe | Merge do PR #1 (`feature/upload-arquivos`) na `main` |
 | 2026-12-14 | Hyago | Integra na interface a edição/exclusão de materiais, o filtro por tag e a tela de cadastros |
 | 2026-12-17 | Filipe | Remove o submódulo `ComuniCode` e um arquivo adicionados por engano, atualiza a documentação, adiciona o plano de interação com as decisões do grupo (incluindo a suspensão por denúncias) e o rascunho da migração 001 |
-| 2026-12-17 | Filipe | Implementa comentários, avaliações e ranking, denúncias com moderação e suspensão automática, e notificações (backend + frontend + testes); adiciona relatório, status do projeto e roteiro de apresentação *(branch `feature/interacao`)* |
+| 2026-12-18 | Filipe | Implementa comentários, avaliações e ranking, denúncias com moderação e suspensão automática, e notificações (backend + frontend + testes); adiciona relatório e status do projeto |
+| 2026-12-18 | João | Registra a migração 001 aplicada no Supabase e corrige o erro ao abrir material com requisições simultâneas |
+| 2026-12-18 | João | Aviso de denúncia no card próprio para o admin, com atalho para a moderação |
+| 2026-12-18 | João | Carrega os dados dos materiais em lote (o acervo cai de 77 para 10 consultas) |
+| 2026-12-18 | João | Rascunho privado, visível só para o autor e o admin |
+| 2026-12-18 | João | Adiciona o README principal com instruções de execução e explica a entrega do `.env` fora do repositório |
+| 2026-12-18 | João | Remove o protótipo de upload local, os PDFs de exemplo, as anotações de conexão do banco e o roteiro de apresentação |
+| 2026-12-18 | Ana Luiza | Corrige a contagem de testes e o histórico da documentação |
 
-A `main` foi atualizada por fast-forward até a `minha-nova-versao`, que já inclui e expande a interface criada em `feature/interface-comunicode`. O upload de arquivos foi desenvolvido na branch `feature/upload-arquivos` e integrado à `main` pelo PR #1.
+A `main` foi atualizada por fast-forward até a `minha-nova-versao`, que já inclui e expande a interface criada em `feature/interface-comunicode`. O upload de arquivos foi desenvolvido na branch `feature/upload-arquivos` e integrado à `main` pelo PR #1. A interação foi commitada direto na `main`; a branch `feature/interacao` ficou parada antes desse código e pode ser apagada.
 
 ## 5. Próximos passos
 

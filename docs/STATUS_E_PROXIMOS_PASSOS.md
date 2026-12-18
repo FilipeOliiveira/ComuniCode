@@ -24,7 +24,7 @@ O portal já cobre o ciclo principal: **entrar → encontrar material → abrir/
 | Notificações | Comentário, avaliação, denúncia, suspensão e reativação, com sino e contador | Cabeçalho |
 | Segurança | RLS ativo, banco só via backend, DTOs que rejeitam campos extras, nenhuma senha ou e-mail nas respostas, sem rota pública de admin | `SecurityConfig` |
 | Materiais | Rascunho privado: só o autor e o admin o veem | `PostagemService.visivelPara` |
-| Qualidade | 122 testes de backend, 22 unitários e 14 Playwright no frontend | `mvnw test`, `npm test` |
+| Qualidade | 107 testes de backend (mais 9 em `*SupabaseIT`, fora da suíte comum), 22 unitários e 14 Playwright no frontend | `mvnw test`, `npm test` |
 
 ## 3. Integração da interação (concluída)
 
