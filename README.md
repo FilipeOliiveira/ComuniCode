@@ -22,13 +22,16 @@ Navegador ──► Frontend (Vite, porta 5173) ──proxy /api──► Backen
 
 - **JDK 25.** O Maven não precisa ser instalado: o projeto traz o wrapper `mvnw`.
 - **Node.js 20 ou mais recente**, com npm.
-- **Credenciais do Supabase** (banco e Storage). Elas não estão no repositório e o grupo
-  as entrega à parte. Para usar um Supabase próprio, veja a seção 5.
+- **O arquivo `.env`**, que o grupo envia junto com os links da entrega. Ele traz as
+  credenciais do banco e do Storage do Supabase, que por segurança não ficam no repositório.
 
 ## 2. Configurar o backend
 
-Copie `demo/.env.example` para `demo/.env` e preencha os valores. Use linhas `CHAVE=valor`,
-sem aspas:
+Coloque o arquivo `.env` enviado pelo grupo dentro da pasta `demo/`, ficando em
+`demo/.env`. Não é preciso editar nada: o backend lê esse arquivo sozinho ao iniciar.
+
+Para usar um Supabase próprio, copie `demo/.env.example` para `demo/.env` e preencha os
+valores (veja também a seção 5). Use linhas `CHAVE=valor`, sem aspas:
 
 ```properties
 DB_URL=jdbc:postgresql://HOST:5432/postgres?sslmode=require
@@ -148,7 +151,7 @@ Os testes de backend que usam o banco real (`*SupabaseIT`) estão descritos em
 | Sintoma | Causa e solução |
 |---------|-----------------|
 | Backend não inicia, com erro de schema ou de tabela ausente | O script ou a migração 001 não foi aplicado no banco (seção 5) |
-| Backend não conecta ao banco | Confira `DB_URL`, `DB_USERNAME` e `DB_PASSWORD` em `demo/.env`. Em rede IPv4, use o Session pooler |
+| Backend não conecta ao banco | Confira se o arquivo está em `demo/.env` com esse nome exato (o Windows às vezes salva como `.env.txt` ou `env`) e se o backend foi iniciado de dentro da pasta `demo` |
 | A tela mostra falha de conexão com a API | O backend não está rodando na porta 8081 |
 | O sistema volta para o login sozinho | O backend foi reiniciado, ou o site foi aberto por `localhost` e por `127.0.0.1` ao mesmo tempo |
 | O envio de arquivo falha | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` ou o bucket não estão configurados |
