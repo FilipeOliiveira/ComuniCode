@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Upload real pela API, com o Supabase Storage simulado (nenhum arquivo sai da maquina). */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:publicacao_arquivos;DB_CLOSE_DELAY=-1",
+        "spring.datasource.url=jdbc:h2:mem:publicacao_arquivos;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
         "spring.jpa.hibernate.ddl-auto=create-drop"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

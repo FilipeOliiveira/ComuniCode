@@ -14,7 +14,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:consultas_edicao;DB_CLOSE_DELAY=-1",
+        "spring.datasource.url=jdbc:h2:mem:consultas_edicao;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
         "spring.jpa.hibernate.ddl-auto=create-drop"})
 @ActiveProfiles("test")
 @Transactional

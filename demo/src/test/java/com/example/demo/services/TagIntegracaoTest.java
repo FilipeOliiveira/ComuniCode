@@ -14,7 +14,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:tag_integracao;DB_CLOSE_DELAY=-1",
+        "spring.datasource.url=jdbc:h2:mem:tag_integracao;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
         "spring.jpa.hibernate.ddl-auto=create-drop"})
 @ActiveProfiles("test")
 @Transactional

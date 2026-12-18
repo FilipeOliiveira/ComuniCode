@@ -32,8 +32,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * de ponta a ponta pela API (sessao + CSRF), em H2. Minimo de visualizacoes reduzido para 3.
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:interacao_api;DB_CLOSE_DELAY=-1",
+        "spring.datasource.url=jdbc:h2:mem:interacao_api;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
         "spring.jpa.hibernate.ddl-auto=create-drop",
+        // Mesmo pool do perfil supabase: pega codigo que pede uma segunda conexao por requisicao.
+        "spring.datasource.hikari.maximum-pool-size=5",
+        "spring.datasource.hikari.connection-timeout=5000",
         "portal.moderacao.minimo-visualizacoes=3"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -133,6 +136,30 @@ class InteracaoApiTest {
 
         mvc.perform(delete("/api/comentarios/" + id).session(sLeitor).with(csrf())).andExpect(status().isNoContent());
         mvc.perform(get("/api/postagens/" + postagem + "/comentarios").session(sLeitor)).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    /** Aberturas simultaneas (React StrictMode, duplo clique, duas abas) nao podem colidir na visualizacao. */
+    @Test
+    void aberturasSimultaneasDoMesmoMaterialNaoFalham() throws Exception {
+        String postagem = publicar(login(autor), "Material concorrido");
+        MockHttpSession sLeitor = login(leitor);
+        int requisicoes = 8;
+        java.util.concurrent.CyclicBarrier largada = new java.util.concurrent.CyclicBarrier(requisicoes);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(requisicoes);
+        try {
+            java.util.List<java.util.concurrent.Future<Integer>> respostas = new java.util.ArrayList<>();
+            for (int i = 0; i < requisicoes; i++) {
+                respostas.add(pool.submit(() -> {
+                    largada.await();
+                    return mvc.perform(get("/api/postagens/" + postagem).session(sLeitor)).andReturn().getResponse().getStatus();
+                }));
+            }
+            for (java.util.concurrent.Future<Integer> resposta : respostas) assertEquals(200, resposta.get());
+        } finally {
+            pool.shutdownNow();
+        }
+        assertEquals(1, visualizacoes.findAll().stream()
+                .filter(v -> v.getId().getPostagemId().toString().equals(postagem)).count());
     }
 
     @Test

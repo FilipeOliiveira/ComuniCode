@@ -44,18 +44,16 @@ public class ModeracaoService {
         public double percentual() { return visualizadores == 0 ? 0 : (double) denunciantes / visualizadores; }
     }
 
-    /** Cria a visualizacao na primeira vez; depois so atualiza a data da ultima. */
+    /**
+     * Cria a visualizacao na primeira vez; depois so atualiza a data da ultima. Buscar e depois
+     * inserir falhava com chave duplicada quando o mesmo usuario abria o material duas vezes ao
+     * mesmo tempo (o React StrictMode faz isso em desenvolvimento); por isso a insercao ignora
+     * conflito e a atualizacao so avanca a data. Tudo na mesma transacao e conexao de quem chamou.
+     */
     public void registrarVisualizacao(UUID postagemId, UUID usuarioId) {
-        Visualizacao.Chave chave = new Visualizacao.Chave(postagemId, usuarioId);
         LocalDateTime agora = LocalDateTime.now();
-        Visualizacao visualizacao = visualizacoes.findById(chave).orElseGet(() -> {
-            Visualizacao nova = new Visualizacao();
-            nova.setId(chave);
-            nova.setPrimeiraVisualizacao(agora);
-            return nova;
-        });
-        visualizacao.setUltimaVisualizacao(agora);
-        visualizacoes.save(visualizacao);
+        visualizacoes.inserirSeAusente(postagemId, usuarioId, agora);
+        visualizacoes.avancarUltima(postagemId, usuarioId, agora);
     }
 
     @Transactional(readOnly = true)

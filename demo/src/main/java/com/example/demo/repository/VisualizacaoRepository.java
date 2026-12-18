@@ -23,6 +23,27 @@ public interface VisualizacaoRepository extends JpaRepository<Visualizacao, Visu
     long visualizadoresDesde(@Param("postagemId") UUID postagemId, @Param("autorId") UUID autorId,
                              @Param("desde") LocalDateTime desde);
 
+    /**
+     * Cria a visualizacao se ainda nao existir, sem erro de chave duplicada quando duas requisicoes
+     * do mesmo usuario abrem o material ao mesmo tempo (React StrictMode, duplo clique, duas abas).
+     * Os testes usam H2 em MODE=PostgreSQL, que aceita esta forma.
+     */
+    @Modifying
+    @Query(nativeQuery = true, value = """
+            insert into visualizacao (postagem_id, usuario_id, primeira_visualizacao, ultima_visualizacao)
+            values (:postagemId, :usuarioId, :agora, :agora)
+            on conflict do nothing""")
+    void inserirSeAusente(@Param("postagemId") UUID postagemId, @Param("usuarioId") UUID usuarioId,
+                          @Param("agora") LocalDateTime agora);
+
+    /** So avanca a data: uma requisicao mais lenta nunca faz a ultima visualizacao voltar no tempo. */
+    @Modifying
+    @Query("""
+            update Visualizacao v set v.ultimaVisualizacao = :agora
+            where v.id.postagemId = :postagemId and v.id.usuarioId = :usuarioId and v.ultimaVisualizacao < :agora""")
+    void avancarUltima(@Param("postagemId") UUID postagemId, @Param("usuarioId") UUID usuarioId,
+                       @Param("agora") LocalDateTime agora);
+
     @Modifying
     @Query("delete from Visualizacao v where v.id.postagemId = :postagemId")
     void apagarDaPostagem(@Param("postagemId") UUID postagemId);

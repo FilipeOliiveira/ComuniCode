@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** Sem transacao no teste: cada requisicao deve funcionar com open-in-view=false. */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:api_integracao;DB_CLOSE_DELAY=-1",
+        "spring.datasource.url=jdbc:h2:mem:api_integracao;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
         "spring.jpa.hibernate.ddl-auto=create-drop"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
